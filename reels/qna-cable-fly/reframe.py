@@ -5,7 +5,9 @@ import numpy as np
 src, edl = sys.argv[1], json.loads(sys.argv[2])
 default = float(sys.argv[3]) if len(sys.argv) > 3 else 0.42
 FIXED = {int(k): v for k, v in json.loads(sys.argv[4]).items()} if len(sys.argv) > 4 else {}  # range index -> fixed cx
-OW, OH, FPS = 1080, 1400, 30
+import os
+OW, OH, FPS = 1080, int(os.environ.get("REFRAME_H", 1400)), 30
+OUT = os.environ.get("REFRAME_OUT", "assets/video/reframed.mp4")
 cap = cv2.VideoCapture(src)
 casc = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
 
@@ -62,6 +64,6 @@ parts = "".join(f"[1:a]atrim={a}:{b},asetpts=PTS-STARTPTS[a{i}];" for i, (a, b) 
 cat = "".join(f"[a{i}]" for i in range(len(edl))) + f"concat=n={len(edl)}:v=0:a=1[aout]"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "assets/video/_reframe_v.mp4", "-i", src, "-filter_complex", parts + cat,
                 "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart",
-                "assets/video/reframed.mp4"], check=True)
-json.dump({f"{a}-{b}": [[round(float(t), 2), round(float(c), 3)] for t, c in zip(*track[(a, b)])] for a, b in edl}, open("facetrack.json", "w"))
+                OUT], check=True)
+json.dump({f"{a}-{b}": [[round(float(t), 2), round(float(c), 3)] for t, c in zip(*track[(a, b)])] for a, b in edl}, open(OUT.replace(".mp4", "").replace("assets/video/", "facetrack-") + ".json" if "REFRAME_OUT" in os.environ else "facetrack.json", "w"))
 print("ok")

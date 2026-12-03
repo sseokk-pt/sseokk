@@ -20,12 +20,12 @@ OPTIONS = {
   "hook":  {"label": "첫 3초 문구", "A": "케이블 플라이,\n<hl>어깨</hl>가 먼저 아프다면?",
             "B": "이거 하나만 맞추면\n<hl>가슴</hl>에 꽂힙니다", "C": ""},
   "caption": {"label": "자막 스타일", "A": "outline", "B": "box", "C": "karaoke"},
-  "layout": {"label": "화면 배치", "A": "band", "B": "full", "C": "big"},
+  "layout": {"label": "화면 배치", "A": "band", "B": "full", "C": "big", "D": "fullband"},
   "logo":  {"label": "로고", "A": "wordmark", "B": "emblem", "C": "both"},
 }
 OPTION_DESC = {
   "caption": {"A": "흰 글씨 + 검은 테두리, 핵심 단어 노란색", "B": "흰 박스 위 검은 글씨", "C": "말하는 단어가 노랗게 따라감"},
-  "layout": {"A": "참고 영상처럼 가로 영상 가운데", "B": "세로 화면 꽉 채움 (인물 중심 자르기)", "C": "가로 영상 크게, 자막은 영상 위"},
+  "layout": {"A": "참고 영상처럼 가로 영상 가운데", "B": "세로 화면 꽉 채움, 제목이 영상 위", "D": "위 검은 띠에 제목 + 아래 세로 영상", "C": "가로 영상 크게, 자막은 영상 위"},
   "logo": {"A": "FOCUS FITNESS JEONJU 글자", "B": "타원 엠블럼", "C": "글자 + 영상 위 작은 엠블럼"},
   "hook": {"C": "첫 문구 없이 시연만"},
 }
@@ -72,7 +72,8 @@ FONT = """
 # per-layout geometry (caption box is 98px tall; its bottom stays <= 1248, the Reels safe line)
 GEO = {
   "band": dict(title_top=300, title_px=74, vtop=520, vh=608, cap_y=1150, logo_top=1300, hook_top=850, fit="cover", pos="50% 50%"),
-  "full": dict(title_top=300, title_px=74, vtop=520, vh=1400, cap_y=1150, logo_top=1300, hook_top=545, fit="cover", pos="50% 50%"),
+  "full": dict(title_top=300, title_px=74, vtop=0, vh=1920, cap_y=1150, logo_top=1300, hook_top=850, fit="cover", pos="50% 50%", clip="reframed-tall.mp4"),
+  "fullband": dict(title_top=300, title_px=74, vtop=520, vh=1400, cap_y=1150, logo_top=1300, hook_top=545, fit="cover", pos="50% 50%", clip="reframed.mp4"),
   "big":  dict(title_top=300, title_px=64, vtop=470, vh=760, cap_y=1110, logo_top=1290, hook_top=880, fit="cover", pos="50% 50%"),
 }[LAYOUT]
 
@@ -156,7 +157,8 @@ CAP_CSS = {
 def build():
     caps = groups()
     g = GEO
-    full = LAYOUT == "full"
+    full = LAYOUT in ("full", "fullband")
+    over = LAYOUT == "full"  # text sits on the video
     logo_imgs = {
         "wordmark": '<img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" style="width:300px" />',
         "emblem": '<img id="frame-logo" src="assets/img/logo-emblem.png" alt="FOCUS FITNESS" style="width:300px" />',
@@ -172,11 +174,11 @@ def build():
     #root .scrim-top {{ position:absolute; left:0; right:0; top:0; height:620px; background:linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0) 100%); }}
     #root .scrim-bot {{ position:absolute; left:0; right:0; bottom:0; height:900px; background:linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0) 100%); }}
     #root .title {{ position:absolute; left:0; right:0; top:{g['title_top']}px; text-align:center; color:#fff; }}
-    #root .tl {{ font-size:{g['title_px']}px; font-weight:900; letter-spacing:-0.03em; line-height:1.18; {'text-shadow:0 4px 14px rgba(0,0,0,0.6);' if full else ''} }}
+    #root .tl {{ font-size:{g['title_px']}px; font-weight:900; letter-spacing:-0.03em; line-height:1.18; {'text-shadow:0 4px 14px rgba(0,0,0,0.6);' if over else ''} }}
     #root .hl {{ color:#FFD43B; }}
     #root .logo {{ position:absolute; left:0; right:0; top:{g['logo_top']}px; display:flex; justify-content:center; }}
     #root .logo img {{ height:auto; opacity:0.95; }}
-    #root .corner {{ position:absolute; right:28px; top:{g['vtop'] + 20 if not full else 140}px; }}
+    #root .corner {{ position:absolute; right:28px; top:{g['vtop'] + 20 if not over else 140}px; }}
     #root .corner img {{ width:150px; height:auto; opacity:0.9; }}
   </style>
   <div id="root" data-composition-id="frame" data-width="{W}" data-height="{H}">
@@ -243,7 +245,7 @@ def build():
     vids, t = [], 0.0
     # full layout plays the face-following crop made by reframe.py (EDL already applied)
     edl = [(0.0, TOTAL)] if full else EDL
-    src = "assets/video/reframed.mp4" if full else SRC
+    src = "assets/video/" + g["clip"] if full else SRC
     for i, (a, b) in enumerate(edl):
         vids.append(f'      <video id="clip-{i}" class="clip" src="{src}" data-start="{round(t,3)}" data-duration="{round(b-a,3)}" data-media-start="{a}" data-track-index="0" data-has-audio="true" playsinline style="position:absolute;left:0;top:{g["vtop"]}px;width:{W}px;height:{g["vh"]}px;object-fit:{g["fit"]};object-position:{g["pos"]};z-index:1"></video>')
         t += b - a
