@@ -1,0 +1,87 @@
+<template>
+  <style>
+    
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700}
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Black.woff2') format('woff2');font-weight:900}
+
+    #root { position:absolute; inset:0; font-family:'Pretendard',sans-serif; }
+    #root .cap { position:absolute; left:0; right:0; top:1150px; height:98px; display:flex; align-items:center; justify-content:center; text-align:center; opacity:0; visibility:hidden; overflow:visible; }
+    #root .cap .in { display:inline-block; font-size:62px; font-weight:900; letter-spacing:-0.02em; color:#fff; line-height:1.15; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 0 #000; }
+    #root .cap.isq .in { color:#E8E8E8; font-weight:700; font-size:54px; }
+    #root .cap .q { display:inline-block; -webkit-text-stroke:0; text-shadow:none; background:#FFD43B; color:#111; font-size:34px; font-weight:900; border-radius:8px; padding:2px 12px; margin-right:14px; vertical-align:6px; }
+    #root .cap .hl { color:#FFD43B; }
+    #root .cap.hook { top:850px; height:250px; }
+    #root .cap.hook .in { font-size:72px; line-height:1.2; -webkit-text-stroke:3px #000; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1080" data-height="1920" data-layout-allow-overlap>
+        <div class="cap hook" id="cap-hook"><span class="in">케이블 플라이,<br><span class="hl">어깨</span>가 먼저 아프다면?</span></div>
+    <div class="cap isq" id="cap-0"><span class="in"><span class="q">Q</span>근데 혹시 케이블 플라이도</span></div>
+    <div class="cap isq" id="cap-1"><span class="in"><span class="q">Q</span>꿀팁 같은 거 있나요?</span></div>
+    <div class="cap" id="cap-2"><span class="in">꿀팁?</span></div>
+    <div class="cap" id="cap-3"><span class="in">꿀팁이라고 하면 보통</span></div>
+    <div class="cap" id="cap-4"><span class="in">회원님들이 할 때</span></div>
+    <div class="cap" id="cap-5"><span class="in"><span class="hl">가슴</span> 느낌보다는 <span class="hl">어깨</span>나 이런</span></div>
+    <div class="cap" id="cap-6"><span class="in"><span class="hl">불편감</span>을 많이 느끼는데</span></div>
+    <div class="cap" id="cap-7"><span class="in">그게 이 <span class="hl">케이블 선</span>이랑</span></div>
+    <div class="cap" id="cap-8"><span class="in"><span class="hl">전완근</span> 선이 <span class="hl">같은 선</span>에서</span></div>
+    <div class="cap" id="cap-9"><span class="in">움직여야 되는데</span></div>
+    <div class="cap" id="cap-10"><span class="in">이게 안 맞을 때가 있어요.</span></div>
+    <div class="cap" id="cap-11"><span class="in">그래서 그거를 좀 맞추고</span></div>
+    <div class="cap" id="cap-12"><span class="in">진행을 하려고 하면</span></div>
+    <div class="cap" id="cap-13"><span class="in">조금 더 <span class="hl">가슴</span>에</span></div>
+    <div class="cap" id="cap-14"><span class="in">많은 집중이 될 거예요.</span></div>
+    <div class="cap isq" id="cap-15"><span class="in"><span class="q">Q</span>몸통이 좀 흔들리시는</span></div>
+    <div class="cap isq" id="cap-16"><span class="in"><span class="q">Q</span>분들도 있는데 <span class="hl">복압</span>도 잡고</span></div>
+    <div class="cap isq" id="cap-17"><span class="in"><span class="q">Q</span>하면 혹시 괜찮을까요?</span></div>
+    <div class="cap" id="cap-18"><span class="in"><span class="hl">복압</span>도 잡고 만약에 <span class="hl">복압</span></span></div>
+    <div class="cap" id="cap-19"><span class="in">잡는 게 좀 불편하다</span></div>
+    <div class="cap" id="cap-20"><span class="in">그러면</span></div>
+    <div class="cap" id="cap-21"><span class="in">다리를 앞뒤로 해가지고</span></div>
+    <div class="cap" id="cap-22"><span class="in"><span class="hl">스탠스</span>를 좀 넓혀서</span></div>
+    <div class="cap" id="cap-23"><span class="in">몸이 흔들리는 걸 좀</span></div>
+    <div class="cap" id="cap-24"><span class="in">잡아주면 조금 더</span></div>
+    <div class="cap" id="cap-25"><span class="in"><span class="hl">안정성</span> 있게 <span class="hl">가슴</span> 운동에</span></div>
+    <div class="cap" id="cap-26"><span class="in">집중이 될 거예요.</span></div>
+    <div class="cap isq" id="cap-27"><span class="in"><span class="q">Q</span>역시 팀장님!</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    function show(sel, a, b, big) {
+      tl.set(sel, { visibility: "visible" }, a);
+      tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.06 }, a);
+      tl.fromTo(sel + " .in", { scale: (big && a > 0) ? 0.85 : (a > 0 ? 0.92 : 1) }, { scale: 1, duration: big ? 0.3 : 0.14, ease: "back.out(2)" }, a);
+      tl.to(sel, { opacity: 0, duration: 0.06 }, b - 0.06);
+      tl.set(sel, { opacity: 0, visibility: "hidden" }, b);
+    }
+        show("#cap-hook", 0.0, 3.9, true);
+    show("#cap-0", 4.24, 6.01, false);
+    show("#cap-1", 6.0, 7.23, false);
+    show("#cap-2", 7.22, 7.73, false);
+    show("#cap-3", 8.42, 11.39, false);
+    show("#cap-4", 11.38, 12.33, false);
+    show("#cap-5", 12.32, 15.21, false);
+    show("#cap-6", 15.2, 16.51, false);
+    show("#cap-7", 16.5, 18.75, false);
+    show("#cap-8", 18.74, 21.55, false);
+    show("#cap-9", 21.54, 22.29, false);
+    show("#cap-10", 22.28, 24.75, false);
+    show("#cap-11", 24.74, 25.89, false);
+    show("#cap-12", 25.88, 27.41, false);
+    show("#cap-13", 27.4, 28.59, false);
+    show("#cap-14", 28.58, 31.95, false);
+    show("#cap-15", 31.94, 33.47, false);
+    show("#cap-16", 33.46, 35.59, false);
+    show("#cap-17", 35.58, 36.68, false);
+    show("#cap-18", 36.74, 38.17, false);
+    show("#cap-19", 38.16, 39.59, false);
+    show("#cap-20", 39.58, 39.93, false);
+    show("#cap-21", 39.9, 41.85, false);
+    show("#cap-22", 41.84, 43.95, false);
+    show("#cap-23", 43.94, 45.69, false);
+    show("#cap-24", 45.68, 46.89, false);
+    show("#cap-25", 46.88, 48.95, false);
+    show("#cap-26", 48.94, 50.38, false);
+    show("#cap-27", 50.5, 51.88, false);
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

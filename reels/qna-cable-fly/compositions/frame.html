@@ -1,0 +1,26 @@
+<template>
+  <style>
+    
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700}
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Black.woff2') format('woff2');font-weight:900}
+
+    #root { position:absolute; inset:0; font-family:'Pretendard',sans-serif; }
+    #root .title { position:absolute; left:0; right:0; top:300px; text-align:center; color:#fff; }
+    #root .tl { font-size:74px; font-weight:900; letter-spacing:-0.03em; line-height:1.18; }
+    #root .hl { color:#FFD43B; }
+    #root .logo { position:absolute; left:0; right:0; top:1300px; display:flex; justify-content:center; }
+    #root .logo img { width:300px; height:auto; opacity:0.95; }
+  </style>
+  <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
+    <div class="title" id="frame-title">
+      <div class="tl" id="frame-t0">어깨 말고 <span class="hl">가슴</span>에 꽂히는</div>
+      <div class="tl" id="frame-t1">케이블 플라이 꿀팁</div>
+    </div>
+    <div class="logo" data-layout-ignore><img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" /></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#frame-title", { scale: 1.04 }, { scale: 1, duration: 0.5, ease: "power2.out" }, 0);
+    window.__timelines["frame"] = tl;
+  </script>
+</template>
