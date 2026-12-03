@@ -15,12 +15,12 @@
 
 ## 피드백 보드
 
-피드백 보드: https://claude.ai/artifact/4YZTuyESQXrnVPPE8WNnfu (페이지 원본: `reels/feedback-board.html`)
+피드백 보드: https://claude.ai/artifact/4YZTuyESQXrnVPPE8WNnfu (페이지 원본: `reels/feedback-board.html`). 탭은 **영상·편집**(캡컷식 편집기 + 메모, [완성본]으로 실제 렌더를 보며 메모)과 **고르기** 두 개다. `edits` 문서가 없는 작품은 완성본 화면만 보인다. [보내기] 한 번에 편집 판과 안 보낸 메모가 같이 간다.
 
 데이터(ArtifactData, 위 URL):
 - `projects/<작품id>`: `title`, `folder`(저장소 안 폴더), `createdAt`
 - `versions/<작품id>-v<n>`: `projectId`, `n`, `label`, `note`, `assetId`, `url`(`/_blob/<assetId>`), `createdAt`
-- `notes/<자동id>`: `projectId`, `versionId`, `num`, `t`(초), `x`,`y`(0~1, 동그라미 위치, 없으면 null), `text`, `imageUrl`(그 순간 화면), `kind`(없음=영상 메모, `pick`=고르기 결과, `edit`=편집 요청과 `edit` 값), `status`(`draft`→`sent`→`done`), `sentAt`, `doneIn`
+- `notes/<자동id>`: `projectId`, `versionId`, `num`, `t`(초), `x`,`y`(0~1, 동그라미 위치, 없으면 null), `text`, `imageUrl`(그 순간 화면), `kind`(없음=영상 메모, `pick`=고르기 결과, `edit`=편집 요청과 `edit` 값), `status`(`draft`→`sent`→`done`), `sentAt`, `doneIn`. 편집 화면에서 남긴 메모는 `t`가 그때 편집 상태 기준 시각이고 `bt`(자르기 전 기준 시각), `editRev`가 같이 있다
 - `choices/<작품id>`: `projectId`, `items:[{key,label,options:[{id:"A",label,desc,imageUrl}]}]`, `picks`, `submitted`
 - `edits/<작품id>`: 편집 탭(캡컷식 편집기)의 판. `state`(= 작품 폴더의 `edit.json`과 같은 모양), `base`(올릴 때의 state, 바뀐 곳 요약용), `media`(`preview`, `filmstrip{url,fps,n}`, `wave`, `logos{wordmark,emblem}`, `fonts{bold,black}`, `sfx:[{file,label,url,dur}]`), `rev`, `status`(`draft`→`sent`→`done`), `baseVersion`
 
