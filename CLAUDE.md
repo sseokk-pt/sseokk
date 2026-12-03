@@ -4,6 +4,8 @@
 
 ## 릴스 제작
 
+**항상 지키는 규칙 (사용자 요청): 영상을 바로 완성하지 않는다.** 새 영상은 먼저 부분별 시안(제목 문구, 첫 3초 문구, 자막 스타일, 화면 배치, 로고 등 그 영상에 맞는 부분)을 A·B·C로 만들어 피드백 보드의 고르기 탭(`choices/<작품id>`)에 미리보기 그림과 함께 올리고, 사용자가 부분마다 고른 조합(`pick` 메모)이 온 뒤에 그 조합으로 렌더한다. 시안 그림은 다른 부분을 A로 고정하고 그 부분만 바꿔 같은 시각에 찍는다. `reels/qna-cable-fly/build.py`의 `OPTIONS`와 `picks.json`이 이 방식의 틀이다.
+
 - 릴스는 `reels/<작품>/` 아래 HyperFrames 프로젝트로 만든다. 세로 1080×1920, 30fps.
 - `reels/trainer-intro/build.py`가 장면 파일(`compositions/*.html`), `index.html`, `subtitles.srt`(캡컷용 자막)를 만든다. 문구·장면·효과음은 `build.py`의 `S` 목록과 `sfx.json`을 고친 뒤 `python3 build.py .`로 다시 만든다.
 - 효과음은 Earshot(`earshot sfx render ...`)으로 만들고 `assets/sfx/`에 둔다. 무료 녹음 소리가 필요하면 Openverse API에서 `license=cc0,by`로만 찾고, CC BY는 출처를 영상 설명에 적는다.

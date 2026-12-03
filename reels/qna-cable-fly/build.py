@@ -11,9 +11,34 @@ SRC = "assets/video/source.mp4"
 # ---- edit decision list: (source_in, source_out) played back to back ----
 EDL = [(3.0, 7.0), (26.0, 74.0)]
 
-TITLE = ["어깨 말고 <hl>가슴</hl>에 꽂히는", "케이블 플라이 꿀팁"]
-HOOK = {"start": 0.0, "end": 3.9, "text": "케이블 플라이,\n<hl>어깨</hl>가 먼저 아프다면?"}
+
+# ---- options: every part has A/B/C; picks.json chooses one per part ----
+OPTIONS = {
+  "title": {"label": "제목 문구", "A": ["어깨 말고 <hl>가슴</hl>에 꽂히는", "케이블 플라이 꿀팁"],
+            "B": ["케이블 플라이 할 때", "<hl>어깨</hl>가 아프다면?"],
+            "C": ["<hl>가슴</hl> 자극 2배 올리는", "케이블 플라이 자세"]},
+  "hook":  {"label": "첫 3초 문구", "A": "케이블 플라이,\n<hl>어깨</hl>가 먼저 아프다면?",
+            "B": "이거 하나만 맞추면\n<hl>가슴</hl>에 꽂힙니다", "C": ""},
+  "caption": {"label": "자막 스타일", "A": "outline", "B": "box", "C": "karaoke"},
+  "layout": {"label": "화면 배치", "A": "band", "B": "full", "C": "big"},
+  "logo":  {"label": "로고", "A": "wordmark", "B": "emblem", "C": "both"},
+}
+OPTION_DESC = {
+  "caption": {"A": "흰 글씨 + 검은 테두리, 핵심 단어 노란색", "B": "흰 박스 위 검은 글씨", "C": "말하는 단어가 노랗게 따라감"},
+  "layout": {"A": "참고 영상처럼 가로 영상 가운데", "B": "세로 화면 꽉 채움 (인물 중심 자르기)", "C": "가로 영상 크게, 자막은 영상 위"},
+  "logo": {"A": "FOCUS FITNESS JEONJU 글자", "B": "타원 엠블럼", "C": "글자 + 영상 위 작은 엠블럼"},
+  "hook": {"C": "첫 문구 없이 시연만"},
+}
+PICKS = {k: "A" for k in OPTIONS}
+if os.path.exists(os.path.join(P, "picks.json")):
+    PICKS.update(json.load(open(os.path.join(P, "picks.json"))))
+TITLE = OPTIONS["title"][PICKS["title"]]
+HOOK = {"start": 0.0, "end": 3.9, "text": OPTIONS["hook"][PICKS["hook"]]}
+CAPSTYLE = OPTIONS["caption"][PICKS["caption"]]
+LAYOUT = OPTIONS["layout"][PICKS["layout"]]
+LOGO = OPTIONS["logo"][PICKS["logo"]]
 KEYWORDS = ["가슴", "어깨", "불편감", "케이블 선", "전완근", "같은 선", "복압", "스탠스", "안정성"]
+
 
 # (text, source_start, source_end, speaker) - speaker "q" = the person asking
 # Text is corrected by hand from Whisper (see notes at bottom).
@@ -39,12 +64,17 @@ WORDS = [
 ]
 MAX_WORDS, MAX_CHARS, GAP = 5, 15, 0.30
 
+
 FONT = """
 @font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700}
 @font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Black.woff2') format('woff2');font-weight:900}
 """
-VIDEO_TOP, VIDEO_H = 520, 608
-CAP_Y = 1150  # caption box top; box is 98px tall -> ends 1248 (Reels safe line)
+# per-layout geometry (caption box is 98px tall; its bottom stays <= 1248, the Reels safe line)
+GEO = {
+  "band": dict(title_top=300, title_px=74, vtop=520, vh=608, cap_y=1150, logo_top=1300, hook_top=850, fit="cover", pos="50% 50%"),
+  "full": dict(title_top=300, title_px=74, vtop=0, vh=1920, cap_y=1150, logo_top=1300, hook_top=820, fit="cover", pos="38% 50%"),
+  "big":  dict(title_top=300, title_px=64, vtop=470, vh=760, cap_y=1110, logo_top=1290, hook_top=880, fit="cover", pos="50% 50%"),
+}[LAYOUT]
 
 
 def src_to_out(t):
@@ -59,6 +89,10 @@ def src_to_out(t):
 TOTAL = round(sum(b - a for a, b in EDL), 3)
 
 
+def esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def hl(text):
     out = text
     for k in sorted(KEYWORDS, key=len, reverse=True):
@@ -66,8 +100,8 @@ def hl(text):
     return out.replace("\u0001", "<span class=\"hl\">").replace("\u0002", "</span>")
 
 
-def esc(s):
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+def markup(t):
+    return esc(t).replace("&lt;hl&gt;", '<span class="hl">').replace("&lt;/hl&gt;", "</span>")
 
 
 def groups():
@@ -92,16 +126,9 @@ def groups():
         end = g[-1][2] + 0.08
         if i + 1 < len(gs):
             end = min(end, gs[i + 1][0][1] - 0.04)
-        res.append({"text": " ".join(x[0].rstrip("/") for x in g), "start": round(start, 3), "end": round(max(end, start + 0.35), 3), "q": g[0][3] == "q"})
+        res.append({"text": " ".join(x[0].rstrip("/") for x in g), "words": [(x[0].rstrip("/"), round(x[1], 3)) for x in g],
+                    "start": round(start, 3), "end": round(max(end, start + 0.35), 3), "q": g[0][3] == "q"})
     return res
-
-
-def title_html():
-    lines = []
-    for i, t in enumerate(TITLE):
-        t = esc(t).replace("&lt;hl&gt;", '<span class="hl">').replace("&lt;/hl&gt;", "</span>")
-        lines.append(f'<div class="tl" id="frame-t{i}">{t}</div>')
-    return "\n      ".join(lines)
 
 
 def write(path, s):
@@ -109,24 +136,56 @@ def write(path, s):
     open(path, "w").write(s)
 
 
+CAP_CSS = {
+  "outline": """
+    #root .cap .in {{ display:inline-block; font-size:62px; font-weight:900; letter-spacing:-0.02em; color:#fff; line-height:1.15; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 0 #000; }}
+    #root .cap.isq .in {{ color:#E8E8E8; font-weight:700; font-size:54px; }}
+    #root .cap .hl {{ color:#FFD43B; }}""",
+  "box": """
+    #root .cap .in {{ display:inline-block; font-size:54px; font-weight:900; letter-spacing:-0.02em; color:#111; background:#fff; border-radius:14px; padding:8px 22px; line-height:1.2; box-shadow:0 6px 0 rgba(0,0,0,0.35); }}
+    #root .cap.isq .in {{ background:#2B2B2E; color:#fff; font-weight:700; font-size:48px; }}
+    #root .cap .hl {{ background:#FFD43B; color:#111; border-radius:6px; padding:0 6px; }}""",
+  "karaoke": """
+    #root .cap .in {{ display:inline-block; font-size:62px; font-weight:900; letter-spacing:-0.02em; color:#fff; line-height:1.15; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 0 #000; }}
+    #root .cap.isq .in {{ color:#E8E8E8; font-weight:700; font-size:54px; }}
+    #root .cap .w {{ display:inline-block; }}
+    #root .cap .hl {{ color:inherit; }}""",
+}
+
+
 def build():
     caps = groups()
-    # ---- frame: title + logo (whole film) ----
+    g = GEO
+    full = LAYOUT == "full"
+    logo_imgs = {
+        "wordmark": '<img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" style="width:300px" />',
+        "emblem": '<img id="frame-logo" src="assets/img/logo-emblem.png" alt="FOCUS FITNESS" style="width:300px" />',
+        "both": '<img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" style="width:300px" />',
+    }[LOGO]
+    corner = ('<div class="corner" data-layout-ignore><img src="assets/img/logo-emblem.png" alt="" /></div>' if LOGO == "both" else "")
+    scrims = ('<div class="scrim-top"></div><div class="scrim-bot"></div>' if full else "")
+    title = "\n      ".join(f'<div class="tl" id="frame-t{i}">{markup(t)}</div>' for i, t in enumerate(TITLE))
     write(os.path.join(P, "compositions/frame.html"), f"""<template>
   <style>
     {FONT}
     #root {{ position:absolute; inset:0; font-family:'Pretendard',sans-serif; }}
-    #root .title {{ position:absolute; left:0; right:0; top:300px; text-align:center; color:#fff; }}
-    #root .tl {{ font-size:74px; font-weight:900; letter-spacing:-0.03em; line-height:1.18; }}
+    #root .scrim-top {{ position:absolute; left:0; right:0; top:0; height:620px; background:linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0) 100%); }}
+    #root .scrim-bot {{ position:absolute; left:0; right:0; bottom:0; height:900px; background:linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0) 100%); }}
+    #root .title {{ position:absolute; left:0; right:0; top:{g['title_top']}px; text-align:center; color:#fff; }}
+    #root .tl {{ font-size:{g['title_px']}px; font-weight:900; letter-spacing:-0.03em; line-height:1.18; {'text-shadow:0 4px 14px rgba(0,0,0,0.6);' if full else ''} }}
     #root .hl {{ color:#FFD43B; }}
-    #root .logo {{ position:absolute; left:0; right:0; top:1300px; display:flex; justify-content:center; }}
-    #root .logo img {{ width:300px; height:auto; opacity:0.95; }}
+    #root .logo {{ position:absolute; left:0; right:0; top:{g['logo_top']}px; display:flex; justify-content:center; }}
+    #root .logo img {{ height:auto; opacity:0.95; }}
+    #root .corner {{ position:absolute; right:28px; top:{g['vtop'] + 20 if not full else 140}px; }}
+    #root .corner img {{ width:150px; height:auto; opacity:0.9; }}
   </style>
   <div id="root" data-composition-id="frame" data-width="{W}" data-height="{H}">
+    {scrims}
     <div class="title" id="frame-title">
-      {title_html()}
+      {title}
     </div>
-    <div class="logo" data-layout-ignore><img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" /></div>
+    <div class="logo" data-layout-ignore>{logo_imgs}</div>
+    {corner}
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
@@ -137,24 +196,31 @@ def build():
 """)
     # ---- captions ----
     items, js = [], []
-    hook_txt = "<br>".join(esc(x).replace("&lt;hl&gt;", '<span class="hl">').replace("&lt;/hl&gt;", "</span>") for x in HOOK["text"].split("\n"))
-    items.append(f'<div class="cap hook" id="cap-hook"><span class="in">{hook_txt}</span></div>')
-    js.append(f'show("#cap-hook", {HOOK["start"]}, {HOOK["end"]}, true);')
+    if HOOK["text"]:
+        hook_txt = "<br>".join(markup(x) for x in HOOK["text"].split("\n"))
+        items.append(f'<div class="cap hook" id="cap-hook"><span class="in">{hook_txt}</span></div>')
+        js.append(f'show("#cap-hook", {HOOK["start"]}, {HOOK["end"]}, true);')
     for i, c in enumerate(caps):
         q = '<span class="q">Q</span>' if c["q"] else ""
-        items.append(f'<div class="cap{" isq" if c["q"] else ""}" id="cap-{i}"><span class="in">{q}{hl(esc(c["text"]))}</span></div>')
+        if CAPSTYLE == "karaoke":
+            body = " ".join(f'<span class="w" id="cap-{i}-w{j}">{esc(w)}</span>' for j, (w, _) in enumerate(c["words"]))
+            for j, (w, ws) in enumerate(c["words"]):
+                nxt = c["words"][j + 1][1] if j + 1 < len(c["words"]) else c["end"]
+                js.append(f'tl.set("#cap-{i}-w{j}", {{ color: "#FFD43B" }}, {max(ws, c["start"])}); tl.set("#cap-{i}-w{j}", {{ color: "inherit" }}, {nxt});')
+        else:
+            body = hl(esc(c["text"]))
+        items.append(f'<div class="cap{" isq" if c["q"] else ""}" id="cap-{i}"><span class="in">{q}{body}</span></div>')
         js.append(f'show("#cap-{i}", {c["start"]}, {c["end"]}, false);')
     write(os.path.join(P, "compositions/captions.html"), f"""<template>
   <style>
     {FONT}
     #root {{ position:absolute; inset:0; font-family:'Pretendard',sans-serif; }}
-    #root .cap {{ position:absolute; left:0; right:0; top:{CAP_Y}px; height:98px; display:flex; align-items:center; justify-content:center; text-align:center; opacity:0; visibility:hidden; overflow:visible; }}
-    #root .cap .in {{ display:inline-block; font-size:62px; font-weight:900; letter-spacing:-0.02em; color:#fff; line-height:1.15; -webkit-text-stroke:2px #000; paint-order:stroke fill; text-shadow:0 3px 0 #000; }}
-    #root .cap.isq .in {{ color:#E8E8E8; font-weight:700; font-size:54px; }}
+    #root .cap {{ position:absolute; left:0; right:0; top:{g['cap_y']}px; height:98px; display:flex; align-items:center; justify-content:center; text-align:center; opacity:0; visibility:hidden; overflow:visible; }}
+    {CAP_CSS[CAPSTYLE].replace('{{', '{').replace('}}', '}')}
     #root .cap .q {{ display:inline-block; -webkit-text-stroke:0; text-shadow:none; background:#FFD43B; color:#111; font-size:34px; font-weight:900; border-radius:8px; padding:2px 12px; margin-right:14px; vertical-align:6px; }}
-    #root .cap .hl {{ color:#FFD43B; }}
-    #root .cap.hook {{ top:{VIDEO_TOP + 330}px; height:250px; }}
-    #root .cap.hook .in {{ font-size:72px; line-height:1.2; -webkit-text-stroke:3px #000; }}
+    #root .cap.hook {{ top:{g['hook_top']}px; height:250px; }}
+    #root .cap.hook .in {{ font-size:72px; line-height:1.2; color:#fff; background:none; box-shadow:none; padding:0; -webkit-text-stroke:3px #000; paint-order:stroke fill; text-shadow:0 3px 0 #000; }}
+    #root .cap.hook .hl {{ color:#FFD43B; background:none; padding:0; }}
   </style>
   <div id="root" data-composition-id="captions" data-width="{W}" data-height="{H}" data-layout-allow-overlap>
     {chr(10).join("    " + x for x in items)}
@@ -176,7 +242,7 @@ def build():
     # ---- root ----
     vids, t = [], 0.0
     for i, (a, b) in enumerate(EDL):
-        vids.append(f'      <video id="clip-{i}" class="clip" src="{SRC}" data-start="{round(t,3)}" data-duration="{round(b-a,3)}" data-media-start="{a}" data-track-index="0" data-has-audio="true" playsinline style="position:absolute;left:0;top:{VIDEO_TOP}px;width:{W}px;height:{VIDEO_H}px;object-fit:cover;z-index:1"></video>')
+        vids.append(f'      <video id="clip-{i}" class="clip" src="{SRC}" data-start="{round(t,3)}" data-duration="{round(b-a,3)}" data-media-start="{a}" data-track-index="0" data-has-audio="true" playsinline style="position:absolute;left:0;top:{g["vtop"]}px;width:{W}px;height:{g["vh"]}px;object-fit:{g["fit"]};object-position:{g["pos"]};z-index:1"></video>')
         t += b - a
     sfx = json.load(open(os.path.join(P, "sfx.json"))) if os.path.exists(os.path.join(P, "sfx.json")) else []
     aud = "\n".join(f'      <audio id="{s["id"]}" class="clip" src="assets/sfx/{s["file"]}" data-start="{s["start"]}" data-duration="{s["dur"]}" data-track-index="4" data-volume="{s["vol"]}"></audio>' for s in sfx)
@@ -206,12 +272,12 @@ def build():
   </body>
 </html>
 """)
-    # ---- SRT for CapCut ----
     def ts(x):
         ms = int(round(x * 1000)); return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
-    rows = [(HOOK["start"], HOOK["end"], HOOK["text"].replace("<hl>", "").replace("</hl>", ""))] + [(c["start"], c["end"], ("Q. " if c["q"] else "") + c["text"]) for c in caps]
+    rows = ([(HOOK["start"], HOOK["end"], HOOK["text"].replace("<hl>", "").replace("</hl>", ""))] if HOOK["text"] else []) + \
+           [(c["start"], c["end"], ("Q. " if c["q"] else "") + c["text"]) for c in caps]
     write(os.path.join(P, "subtitles.srt"), "\n".join(f"{i+1}\n{ts(a)} --> {ts(b)}\n{t}\n" for i, (a, b, t) in enumerate(rows)))
-    print(f"ok: {TOTAL}s, {len(caps)} caption groups")
+    print(f"ok: {TOTAL}s, {len(caps)} caption groups, picks={PICKS}")
 
 
 build()
