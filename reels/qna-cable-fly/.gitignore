@@ -3,3 +3,4 @@ renders/
 node_modules/
 assets/video/
 *.mp4
+board/

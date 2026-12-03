@@ -7,15 +7,18 @@
 :root {
   --bg: #F4F4F2; --panel: #FFFFFF; --line: #DEDEDA; --fg: #141416; --mute: #6B6C72;
   --mark: #D98A00; --mark-ink: #1A1200; --ok: #2E7D4F; --sent: #2F5FD0; --danger: #B3261E;
+  --cap-bg: #F6E3B8; --cap-fg: #3A2A00; --sfx-bg: #D9E3FA; --sfx-fg: #102A66; --txt-bg: #E4E4E0; --txt-fg: #141416; --track: #F7F7F5;
   --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0B0B0C; --panel: #141416; --line: #2A2A2E; --fg: #EDEDEA; --mute: #8A8B90;
-  --mark: #F2B33D; --mark-ink: #1A1200; --ok: #5CC48A; --sent: #7DA2FF; --danger: #FF8A80; color-scheme: dark; } }
+  --mark: #F2B33D; --mark-ink: #1A1200; --ok: #5CC48A; --sent: #7DA2FF; --danger: #FF8A80;
+  --cap-bg: #4A3810; --cap-fg: #FFE2A3; --sfx-bg: #1C2B52; --sfx-fg: #C8D6FF; --txt-bg: #2C2C31; --txt-fg: #EDEDEA; --track: #101012; color-scheme: dark; } }
 :root[data-theme="dark"] {
   --bg: #0B0B0C; --panel: #141416; --line: #2A2A2E; --fg: #EDEDEA; --mute: #8A8B90;
-  --mark: #F2B33D; --mark-ink: #1A1200; --ok: #5CC48A; --sent: #7DA2FF; --danger: #FF8A80; color-scheme: dark; }
+  --mark: #F2B33D; --mark-ink: #1A1200; --ok: #5CC48A; --sent: #7DA2FF; --danger: #FF8A80;
+  --cap-bg: #4A3810; --cap-fg: #FFE2A3; --sfx-bg: #1C2B52; --sfx-fg: #C8D6FF; --txt-bg: #2C2C31; --txt-fg: #EDEDEA; --track: #101012; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -103,6 +106,103 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 .how { font-size: 13px; color: var(--mute); border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; }
 .how b { color: var(--fg); }
 
+
+/* ---------- editor (편집): stage | inspector, toolbar, timeline with a fixed centre playhead ---------- */
+.editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ed { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "stage insp" "bar bar" "tl tl"; gap: 12px; min-width: 0; }
+.ed-stage-wrap { grid-area: stage; display: flex; justify-content: center; min-width: 0; }
+.ed-stage { position: relative; height: min(64vh, 660px); aspect-ratio: 9 / 16; max-width: 100%; background: #000; border-radius: 10px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.ed-canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; background: #000; overflow: hidden; font-family: "PretendardEd", "Noto Sans KR", sans-serif; --hlc: #FFD43B; }
+.ed-canvas video { position: absolute; left: 0; width: 1080px; object-fit: cover; pointer-events: none; }
+.ed-canvas .ov { position: absolute; left: 0; right: 0; cursor: grab; }
+.ed-canvas .ov.sel { outline: 6px dashed #F2B33D; outline-offset: 6px; }
+.ed-canvas .title { text-align: center; color: #fff; }
+.ed-canvas .title .tl { font-weight: 900; letter-spacing: -0.03em; line-height: 1.18; }
+.ed-canvas .title.shadow .tl { text-shadow: 0 4px 14px rgba(0,0,0,0.6); }
+.ed-canvas .hl { color: var(--hlc); }
+.ed-canvas .cap { height: 98px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ed-canvas .cap .in { display: inline-block; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; color: #fff; -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 0 3px 0 #000; }
+.ed-canvas .cap.isq .in { color: #E8E8E8; font-weight: 700; }
+.ed-canvas[data-cs="box"] .cap .in { color: #111; background: #fff; border-radius: 14px; padding: 8px 22px; line-height: 1.2; box-shadow: 0 6px 0 rgba(0,0,0,0.35); -webkit-text-stroke: 0; text-shadow: none; }
+.ed-canvas[data-cs="box"] .cap.isq .in { background: #2B2B2E; color: #fff; }
+.ed-canvas[data-cs="box"] .cap .hl { background: var(--hlc); color: #111; border-radius: 6px; padding: 0 6px; }
+.ed-canvas[data-cs="karaoke"] .cap .hl { color: inherit; }
+.ed-canvas .cap .w { display: inline-block; }
+.ed-canvas[data-cs="karaoke"] .cap .w.on { color: var(--hlc); }
+.ed-canvas .cap .q { display: inline-block; -webkit-text-stroke: 0; text-shadow: none; background: var(--hlc); color: #111; font-weight: 900; border-radius: 8px; padding: 2px 12px; margin-right: 14px; vertical-align: 6px; }
+.ed-canvas .cap.hook { height: 250px; }
+.ed-canvas .cap.hook .in { line-height: 1.2; color: #fff; background: none; box-shadow: none; padding: 0; border-radius: 0; -webkit-text-stroke: 3px #000; text-shadow: 0 3px 0 #000; }
+.ed-canvas .cap.hook .hl { color: var(--hlc); background: none; padding: 0; }
+.ed-canvas .logo { display: flex; justify-content: center; }
+.ed-canvas .logo img { height: auto; opacity: 0.95; pointer-events: none; }
+.ed-canvas .corner { left: auto; right: 28px; cursor: default; }
+.ed-canvas .corner img { width: 150px; height: auto; opacity: 0.9; }
+.ed-canvas .guide { position: absolute; left: 0; right: 0; height: 0; border-top: 4px dashed #F2B33D; pointer-events: none; }
+.ed-canvas .guide span { position: absolute; right: 24px; top: 8px; background: #F2B33D; color: #1A1200; font: 700 30px/1.2 "Noto Sans KR", sans-serif; padding: 4px 12px; border-radius: 8px; }
+.ed-playtag { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; display: grid; place-items: center; font-size: 22px; pointer-events: none; }
+.ed-insp { grid-area: insp; min-width: 0; display: flex; flex-direction: column; gap: 12px; max-height: min(64vh, 660px); overflow-y: auto; padding-right: 2px; }
+.ed-insp h3 { margin: 0; font-size: 16px; }
+.ed-insp .item { gap: 12px; }
+.ed-insp .hint { font-size: 12px; color: var(--mute); }
+.ed-insp input[type=text], .ed-insp textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px; }
+.ed-insp textarea { resize: vertical; min-height: 64px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; font-weight: 700; }
+.chips button[aria-pressed="true"] { background: #FFD43B; color: #1A1200; border-color: #FFD43B; }
+.nudge { display: flex; align-items: center; gap: 6px; }
+.nudge button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 10px; min-width: 44px; }
+.nudge .mono { min-width: 64px; text-align: center; }
+.swatches { display: flex; gap: 8px; }
+.swatches button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); }
+.swatches button[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 2px; }
+.lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.lib button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; text-align: left; font-weight: 700; }
+.lib button[aria-pressed="true"] { border-color: var(--sent); color: var(--sent); }
+.row2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.ghost { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; font-weight: 700; }
+.ghost.danger { color: var(--danger); }
+.ed-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tb { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 10px; font-weight: 700; min-width: 40px; }
+.tb:disabled { opacity: 0.35; cursor: default; }
+.tb.play { background: var(--fg); color: var(--bg); border-color: var(--fg); min-width: 48px; }
+.tb-sep { width: 1px; height: 24px; background: var(--line); }
+.ed-time { font-size: 14px; min-width: 112px; }
+.ed-tl { grid-area: tl; position: relative; background: var(--track); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
+.tl-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.tl-inner { position: relative; }
+.tl-row { position: relative; border-top: 1px solid var(--line); }
+.tl-row.ruler { border-top: 0; height: 26px; cursor: pointer; }
+.tl-row.vid { height: 64px; } .tl-row.txt { height: 34px; } .tl-row.cap { height: 38px; } .tl-row.sfx { height: 34px; }
+.tl-label { position: sticky; left: 0; z-index: 3; display: inline-flex; align-items: center; height: 100%; padding: 0 10px 0 8px; font-size: 11px; font-weight: 700; color: var(--mute); background: linear-gradient(90deg, var(--track) 75%, transparent); pointer-events: none; }
+.tick { position: absolute; top: 14px; width: 1px; height: 12px; background: var(--line); }
+.tick.major { top: 8px; height: 18px; background: var(--mute); }
+.tick b { position: absolute; left: 4px; top: -8px; font: 500 10px var(--mono); color: var(--mute); white-space: nowrap; }
+.tl-head { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--fg); pointer-events: none; z-index: 6; }
+.tl-head::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: var(--fg); }
+.blk { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 700; padding: 0 10px; display: flex; align-items: center; white-space: nowrap; cursor: pointer; border: 2px solid transparent; }
+.blk.sel { border-color: var(--fg); touch-action: none; z-index: 2; }
+.blk .h { position: absolute; top: 0; bottom: 0; width: 14px; display: none; background: var(--fg); opacity: 0.85; cursor: ew-resize; }
+.blk .h.l { left: 0; } .blk .h.r { right: 0; }
+.blk.sel .h { display: block; }
+.blk.cap { background: var(--cap-bg); color: var(--cap-fg); }
+.blk.sfx { background: var(--sfx-bg); color: var(--sfx-fg); }
+.blk.txt { background: var(--txt-bg); color: var(--txt-fg); }
+.blk.txt.hook { background: var(--cap-bg); color: var(--cap-fg); }
+.blk.vseg { padding: 0; background: #1E1E22; }
+.blk.vseg .thumbs { position: absolute; inset: 0 0 18px 0; display: flex; }
+.blk.vseg .thumbs i { flex: 0 0 32px; height: 100%; background-repeat: no-repeat; }
+.blk.vseg .wave { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background-color: #121214; background-repeat: no-repeat; mix-blend-mode: normal; opacity: 0.9; }
+@media (max-width: 860px) {
+  .ed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "bar" "tl" "insp"; }
+  .ed-stage { height: min(50vh, 520px); }
+  .ed-insp { max-height: none; overflow: visible; }
+  .ed-bar .spacer { display: none; }
+  .ed-bar .send { width: 100%; }
+  .ed-bar { gap: 5px; }
+  .ed-bar .tb-sep { display: none; }
+  .ed-bar .tb { padding: 7px 8px; min-width: 36px; }
+  .ed-time { font-size: 12px; min-width: 96px; }
+}
 @media (max-width: 860px) {
   .work { grid-template-columns: minmax(0, 1fr); }
   .player { max-width: 420px; width: 100%; margin: 0 auto; }
@@ -175,16 +275,49 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
       <div id="pickBody"></div>
     </section>
 
-    <section id="v-edit" class="panel" hidden>
-      <h2>클릭으로 고치기 · 이 판 기준</h2>
-      <div class="item">
-        <div class="field"><label>자막 크기</label><div class="seg" data-key="subSize"><button data-v="small">작게</button><button data-v="normal">보통</button><button data-v="large">크게</button></div></div>
-        <div class="field"><label>자막 위치</label><div class="seg" data-key="subPos"><button data-v="top">위</button><button data-v="middle">가운데</button><button data-v="bottom">아래</button></div></div>
-        <div class="field"><label for="sfxVol">효과음 크기</label><div class="slider"><input type="range" id="sfxVol" min="0" max="150" step="10" value="100"><span class="mono" id="sfxVolOut">100%</span></div></div>
-        <div class="field"><label for="bgmVol">배경음악 크기</label><div class="slider"><input type="range" id="bgmVol" min="0" max="150" step="10" value="100"><span class="mono" id="bgmVolOut">100%</span></div></div>
-        <div class="field"><label>장면 속도</label><div class="seg" data-key="pace"><button data-v="slower">느리게</button><button data-v="same">그대로</button><button data-v="faster">빠르게</button></div></div>
+    <section id="v-edit" class="editor" hidden>
+      <div class="blank" id="edBlank">편집 판이 아직 없어요. 채팅에서 "편집 판 올려줘"라고 하면 지금 영상을 캡컷처럼 직접 고칠 수 있게 올려 드려요.</div>
+      <div class="ed" id="ed" hidden>
+        <div class="ed-stage-wrap">
+          <div class="ed-stage" id="edStage">
+            <div class="ed-canvas" id="edCanvas" data-cs="outline">
+              <video id="edVid" playsinline preload="auto"></video>
+              <div class="ov title" id="ovTitle" data-sel="title"></div>
+              <div class="ov cap hook" id="ovHook" data-sel="hook" hidden><span class="in"></span></div>
+              <div class="ov cap" id="ovCap" data-sel="cap" hidden><span class="in"></span></div>
+              <div class="ov logo" id="ovLogo" data-sel="logo"><img alt="로고" id="ovLogoImg"></div>
+              <div class="ov corner" id="ovCorner" hidden><img alt="" id="ovCornerImg"></div>
+              <div class="guide" id="guideTop" hidden><span>위쪽 안전선</span></div>
+              <div class="guide" id="guideBot" hidden><span>이 아래는 릴스 버튼에 가려져요</span></div>
+            </div>
+            <div class="ed-playtag" id="edPlayTag">▶</div>
+          </div>
+        </div>
+        <aside class="ed-insp" id="edInsp" aria-label="고르기한 것 설정"></aside>
+        <div class="ed-bar">
+          <button class="tb play" id="edPlay" aria-label="재생">▶</button>
+          <span class="mono ed-time" id="edTime">0:00.0 / 0:00.0</span>
+          <span class="tb-sep"></span>
+          <button class="tb" id="edUndo" aria-label="되돌리기" title="되돌리기">↶</button>
+          <button class="tb" id="edRedo" aria-label="다시 하기" title="다시 하기">↷</button>
+          <button class="tb" id="edSplit" title="재생선에서 나누기">자르기</button>
+          <button class="tb" id="edDel" title="고른 것 지우기">삭제</button>
+          <span class="tb-sep"></span>
+          <button class="tb" id="edAddCap">+ 자막</button>
+          <button class="tb" id="edAddSfx">+ 효과음</button>
+          <button class="tb" id="edAddHook">+ 문구</button>
+          <span class="tb-sep"></span>
+          <button class="tb" id="edZoomOut" aria-label="타임라인 축소">－</button>
+          <button class="tb" id="edZoomIn" aria-label="타임라인 확대">＋</button>
+          <span class="spacer"></span>
+          <span class="chip" id="edSave">저장됨</span>
+          <button class="send" id="edSend">이대로 새 판 만들기</button>
+        </div>
+        <div class="ed-tl" id="edTl">
+          <div class="tl-scroll" id="tlScroll"><div class="tl-inner" id="tlInner"></div></div>
+          <div class="tl-head" aria-hidden="true"></div>
+        </div>
       </div>
-      <div><button class="send" id="editBtn">이 값으로 새 판 만들기 요청</button></div>
     </section>
   </main>
 </div>
@@ -193,10 +326,9 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const S = { db: null, assets: null, me: "", projects: [], versions: [], notes: [], choices: {}, pid: null, vid: null, ring: null, tab: "video", edit: { subSize: "normal", subPos: "bottom", pace: "same" } };
+  const S = { db: null, assets: null, me: "", projects: [], versions: [], notes: [], choices: {}, pid: null, vid: null, ring: null, tab: "video", edits: {} };
   const FPS = 30;
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-  S.edit = Object.assign({}, S.edit, store.get("edit", {}));
 
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2600); }
   const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
@@ -311,11 +443,7 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
     box.append(go);
   }
 
-  function renderEdit() {
-    document.querySelectorAll("#v-edit .seg").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(S.edit[seg.dataset.key] === b.dataset.v))));
-  }
-
-  function renderAll() { renderProjects(); renderHeader(); renderVideo(); if (S.tab === "pick") renderPick(); renderEdit(); }
+  function renderAll() { renderProjects(); renderHeader(); renderVideo(); if (S.tab === "pick") renderPick(); edSync(); }
 
   // ---------- actions ----------
   function selectProject(pid) {
@@ -370,14 +498,527 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
     } catch { toast("일부를 보내지 못했어요. 다시 눌러 주세요."); renderHeader(); }
   }
 
-  async function requestEdit() {
-    if (!S.vid) { toast("먼저 영상이 올라와야 해요."); return; }
-    const e = Object.assign({}, S.edit, { sfxVol: +$("sfxVol").value, bgmVol: +$("bgmVol").value });
-    const label = { small: "작게", normal: "보통", large: "크게", top: "위", middle: "가운데", bottom: "아래", slower: "느리게", same: "그대로", faster: "빠르게" };
-    const text = `자막 ${label[e.subSize]} · 위치 ${label[e.subPos]} · 효과음 ${e.sfxVol}% · 배경음악 ${e.bgmVol}% · 속도 ${label[e.pace]}`;
-    try { await addNote({ kind: "edit", text, edit: e, status: "sent", sentAt: new Date().toISOString() }); toast("편집 요청을 보냈어요. 채팅에서 \"피드백 확인\"이라고 해 주세요."); }
-    catch { toast("요청을 보내지 못했어요. 다시 눌러 주세요."); }
+  // ---------- editor (편집): a CapCut-style timeline over edits/<projectId> ----------
+  // State times are seconds on the base timeline (before cuts); positions are 1080x1920 px, like build.py.
+  const ED = { pid: null, doc: null, st: null, m: null, rev: 0, dirty: false, saving: false, saveT: 0, undo: [], redo: [], lastKey: "", lastT: 0,
+               sel: null, Z: 40, b: 0, lastB: 0, raf: 0, prog: -1, k: 0.2, drag: null, capKey: "", ver: 0, fontsFor: "", audio: {} };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const fmt1 = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
+  const hlParts = (s) => { const out = []; let on = false; String(s || "").split(/(<\/?hl>)/).forEach((p) => { if (p === "<hl>") on = true; else if (p === "</hl>") on = false; else if (p) out.push([p, on]); }); return out; };
+  const plainOf = (s) => String(s || "").replace(/<\/?hl>/g, "");
+  const hasHl = (s) => /<hl>/.test(String(s || ""));
+  function hlFill(node, s) { for (const [t, on] of hlParts(s)) node.append(on ? el("span", "hl", t) : document.createTextNode(t)); }
+  function tokens(line) {
+    const toks = []; let cur = [];
+    const flush = () => { if (cur.length) { toks.push(cur.map(([t, on]) => (on ? "<hl>" + t + "</hl>" : t)).join("")); cur = []; } };
+    for (const [t, on] of hlParts(line)) for (const b of t.split(/(\s+)/)) { if (/^\s+$/.test(b)) flush(); else if (b) cur.push([b, on]); }
+    flush(); return toks;
   }
+  const toggleTok = (t) => (hasHl(t) ? plainOf(t) : "<hl>" + plainOf(t) + "</hl>");
+  function retext(oldToks, text) { const map = new Map(oldToks.map((t) => [plainOf(t), t])); return text.trim().split(/\s+/).filter(Boolean).map((w) => map.get(w) || w); }
+
+  // base <-> output time (cuts removed)
+  function model(st) {
+    const dur = st.duration, m = [];
+    const cs = (st.cuts || []).map((c) => [Math.max(0, c[0]), Math.min(dur, c[1])]).filter((c) => c[1] > c[0]).sort((a, b) => a[0] - b[0]);
+    for (const c of cs) { if (m.length && c[0] <= m[m.length - 1][1]) m[m.length - 1][1] = Math.max(m[m.length - 1][1], c[1]); else m.push(c.slice()); }
+    const keep = []; let t = 0;
+    for (const [a, b] of m) { if (a > t) keep.push([t, a]); t = b; }
+    if (t < dur) keep.push([t, dur]);
+    const segs = [];
+    const sp = (st.splits || []).slice().sort((a, b) => a - b);
+    for (const [a, b] of keep) { let x = a; for (const s of sp) if (s > x + 0.05 && s < b - 0.05) { segs.push([x, s]); x = s; } segs.push([x, b]); }
+    return { keep, cuts: m, segs, total: keep.reduce((s, [a, b]) => s + b - a, 0) };
+  }
+  function out(b) { let off = 0; for (const [a, c] of ED.m.keep) { if (b < a) return off; if (b <= c) return off + b - a; off += c - a; } return off; }
+  function inCut(b) { return ED.m.cuts.some(([a, c]) => b > a + 0.001 && b < c - 0.001); }
+  function o2b(t) { let off = 0; for (const [a, c] of ED.m.keep) { if (t <= off + (c - a)) return a + Math.max(0, t - off); off += c - a; } const k = ED.m.keep[ED.m.keep.length - 1]; return k ? k[1] : 0; }
+  function span(s, e) { let off = 0, lo = null, hi = null; for (const [a, c] of ED.m.keep) { const x = Math.max(a, s), y = Math.min(c, e); if (y > x) { if (lo == null) lo = off + x - a; hi = off + y - a; } off += c - a; } return lo == null ? null : [lo, hi]; }
+
+  // ---------- load / save ----------
+  function edSync(force) {
+    const d = S.edits[S.pid];
+    const show = !!(d && d.state);
+    $("edBlank").hidden = show; $("ed").hidden = !show;
+    if (!show) { ED.pid = null; return; }
+    const fresh = ED.pid !== S.pid || (!ED.dirty && !ED.saving && (d.rev || 0) > ED.rev);
+    ED.doc = d;
+    if (fresh) {
+      const same = ED.pid === S.pid;
+      ED.pid = S.pid; ED.st = clone(d.state); ED.rev = d.rev || 0; ED.dirty = false;
+      if (!same) { ED.undo = []; ED.redo = []; ED.sel = null; ED.b = 0; }
+      loadMedia(d.media || {});
+      ED.m = model(ED.st); ED.ver++;
+    }
+    edStatus();
+    if (S.tab === "edit" && (fresh || force)) { layout(); renderTL(); paint(); renderInsp(); }
+  }
+  function loadMedia(md) {
+    const v = $("edVid"); const url = safeUrl(md.preview);
+    if (v.dataset.src !== url) { v.dataset.src = url; if (url) v.src = url; }
+    const f = md.fonts || {}; const key = (f.bold || "") + (f.black || "");
+    if (key && ED.fontsFor !== key) {
+      ED.fontsFor = key; let st = $("edFonts"); if (!st) { st = document.createElement("style"); st.id = "edFonts"; document.head.append(st); }
+      const u = (x) => safeUrl(x).replace(/["\\]/g, "");
+      st.textContent = `@font-face{font-family:"PretendardEd";src:url("${u(f.bold)}") format("woff2");font-weight:700}@font-face{font-family:"PretendardEd";src:url("${u(f.black)}") format("woff2");font-weight:900}`;
+    }
+    const lg = md.logos || {};
+    $("ovCornerImg").src = safeUrl(lg.emblem) || "";
+    for (const s of md.sfx || []) if (!ED.audio[s.file] && safeUrl(s.url)) { const a = new Audio(); a.preload = "auto"; a.src = safeUrl(s.url); ED.audio[s.file] = a; }
+  }
+  function edStatus() {
+    const c = $("edSave"); if (!c) return;
+    let t = "저장됨", cls = "chip done";
+    if (ED.saving) { t = "저장 중…"; cls = "chip sent"; }
+    else if (ED.dirty) { t = "저장 전"; cls = "chip draft"; }
+    else if (ED.doc && ED.doc.status === "sent") { t = "보냄 · 새 판 기다리는 중"; cls = "chip sent"; }
+    c.textContent = t; c.className = cls;
+    $("edUndo").disabled = !ED.undo.length; $("edRedo").disabled = !ED.redo.length;
+  }
+  function snap(key) {
+    const now = Date.now();
+    if (key && key === ED.lastKey && now - ED.lastT < 1200) { ED.lastT = now; return; }
+    ED.lastKey = key || ""; ED.lastT = now;
+    ED.undo.push(JSON.stringify(ED.st)); if (ED.undo.length > 120) ED.undo.shift(); ED.redo = [];
+  }
+  function touched(opts = {}) {
+    ED.m = model(ED.st); ED.ver++; ED.dirty = true; edStatus();
+    clearTimeout(ED.saveT); ED.saveT = setTimeout(save, 1200);
+    if (opts.tl !== false) renderTL();
+    paint();
+    if (opts.insp !== false) renderInsp();
+  }
+  function change(fn, opts = {}) { snap(opts.key); fn(ED.st); touched(opts); }
+  async function save() {
+    if (!S.db || !ED.pid) return;
+    if (ED.saving) { clearTimeout(ED.saveT); ED.saveT = setTimeout(save, 600); return; }
+    if (!ED.dirty) return;
+    ED.saving = true; ED.dirty = false; edStatus();
+    const rev = ED.rev + 1; const pid = ED.pid;
+    const body = Object.assign({}, ED.doc); delete body.id;
+    Object.assign(body, { state: ED.st, rev, status: "draft", updatedAt: new Date().toISOString(), by: S.me || "" });
+    try { await S.db.doc("edits/" + pid).set(body); ED.rev = rev; }
+    catch { ED.dirty = true; clearTimeout(ED.saveT); ED.saveT = setTimeout(save, 4000); toast("편집 내용을 저장하지 못했어요. 잠시 뒤 다시 저장할게요."); }
+    finally { ED.saving = false; edStatus(); }
+  }
+  function undoRedo(from, to) {
+    if (!from.length) return;
+    to.push(JSON.stringify(ED.st)); ED.st = JSON.parse(from.pop()); ED.lastKey = "";
+    if (ED.sel && !findSel()) ED.sel = null;
+    touched();
+  }
+  function summary() {
+    const a = ED.doc.base || {}, b = ED.st, bits = [];
+    const ac = (a.captions && a.captions.items) || [], bc = b.captions.items;
+    const am = new Map(ac.map((c) => [c.id, c]));
+    let edited = 0, added = 0;
+    for (const c of bc) { const o = am.get(c.id); if (!o) added++; else if (JSON.stringify(o) !== JSON.stringify(c)) edited++; }
+    const removed = ac.filter((c) => !bc.some((x) => x.id === c.id)).length;
+    if (edited) bits.push(`자막 ${edited}곳 수정`); if (added) bits.push(`자막 ${added}개 추가`); if (removed) bits.push(`자막 ${removed}개 삭제`);
+    const cut = model(b).total, full = b.duration;
+    if (cut < full - 0.05) bits.push(`${(full - cut).toFixed(1)}초 잘라냄`);
+    if (JSON.stringify(a.sfx) !== JSON.stringify(b.sfx)) bits.push(`효과음 ${b.sfx.length}개`);
+    if (JSON.stringify(a.title) !== JSON.stringify(b.title)) bits.push("제목 바꿈");
+    if (JSON.stringify(a.hook) !== JSON.stringify(b.hook)) bits.push("첫 문구 바꿈");
+    if (JSON.stringify(a.logo) !== JSON.stringify(b.logo)) bits.push("로고 바꿈");
+    const sa = Object.assign({}, a.captions, { items: 0 }), sb = Object.assign({}, b.captions, { items: 0 });
+    if (JSON.stringify(sa) !== JSON.stringify(sb)) bits.push("자막 모양 바꿈");
+    if (a.video && a.video.volume !== b.video.volume) bits.push(`목소리 ${Math.round(b.video.volume * 100)}%`);
+    return bits.length ? bits.join(" · ") : "바뀐 곳 없음";
+  }
+  async function send() {
+    if (!ED.st || !S.db) return;
+    $("edSend").disabled = true;
+    try {
+      clearTimeout(ED.saveT); ED.dirty = true; await save();
+      if (ED.dirty) throw new Error("save");
+      const at = new Date().toISOString();
+      await S.db.doc("edits/" + ED.pid).update({ status: "sent", sentAt: at });
+      await addNote({ kind: "edit", text: "편집 판: " + summary(), status: "sent", sentAt: at, edit: { rev: ED.rev } });
+      toast("편집한 그대로 보냈어요. 채팅에서 \"피드백 확인\"이라고 해 주세요.");
+    } catch { toast("보내지 못했어요. 다시 눌러 주세요."); }
+    finally { $("edSend").disabled = false; }
+  }
+
+  // ---------- stage ----------
+  function layout() {
+    const w = $("edStage").clientWidth; if (!w) return;
+    ED.k = w / 1080; $("edCanvas").style.transform = `scale(${ED.k})`;
+  }
+  function curCap(b) { const its = ED.st.captions.items; for (let i = its.length - 1; i >= 0; i--) { const c = its[i]; if (b >= c.start && b < c.end) return c; } return null; }
+  function paint() {
+    if (!ED.st) return;
+    const st = ED.st, b = ED.b, cv = $("edCanvas");
+    const V = st.video, T = st.title, C = st.captions, HK = st.hook, LG = st.logo;
+    const vid = $("edVid"); vid.style.top = V.top + "px"; vid.style.height = V.height + "px"; vid.volume = clamp(V.volume == null ? 1 : V.volume, 0, 1);
+    cv.dataset.cs = C.style; cv.style.setProperty("--hlc", C.hl || "#FFD43B");
+    if (cv.dataset.ver !== String(ED.ver)) {
+      cv.dataset.ver = String(ED.ver); ED.capKey = "";
+      const t = $("ovTitle"); t.replaceChildren(); t.style.top = T.top + "px"; t.classList.toggle("shadow", !!T.shadow); t.hidden = T.show === false;
+      for (const line of T.lines) if (plainOf(line).trim()) { const d = el("div", "tl"); d.style.fontSize = T.size + "px"; hlFill(d, line); t.append(d); }
+      const lg = (ED.doc.media && ED.doc.media.logos) || {};
+      const src = LG.kind === "emblem" ? lg.emblem : LG.kind === "none" ? "" : lg.wordmark;
+      $("ovLogo").hidden = !src; $("ovLogo").style.top = LG.top + "px"; $("ovLogoImg").src = safeUrl(src) || ""; $("ovLogoImg").style.width = LG.width + "px";
+      $("ovCorner").hidden = LG.kind !== "both"; $("ovCorner").style.top = (V.top <= 0 && V.height >= 1920 ? 140 : V.top + 20) + "px";
+      const hk = $("ovHook"); hk.style.top = HK.top + "px"; const hin = hk.querySelector(".in"); hin.replaceChildren(); hin.style.fontSize = HK.size + "px";
+      String(HK.text || "").split("\n").forEach((ln, i) => { if (i) hin.append(el("br")); hlFill(hin, ln); });
+      $("ovCap").style.top = C.top + "px";
+      $("guideBot").style.top = "1248px"; $("guideTop").style.top = "288px";
+    }
+    $("ovHook").hidden = !(HK.text && b >= HK.start && b < HK.end && !inCut(b));
+    const c = inCut(b) ? null : curCap(b);
+    let wi = -1; if (c && C.style === "karaoke") { const ws = c.words; for (let j = 0; j < ws.length; j++) if (b >= ws[j].t) wi = j; }
+    const key = c ? c.id + "|" + wi + "|" + ED.ver : "";
+    if (key !== ED.capKey) {
+      ED.capKey = key; const cap = $("ovCap"); cap.hidden = !c;
+      if (c) {
+        cap.classList.toggle("isq", !!c.q); const inn = cap.querySelector(".in"); inn.replaceChildren();
+        inn.style.fontSize = (c.q ? Math.round(C.size * 0.87) : C.size) + "px";
+        if (c.q) { const q = el("span", "q", "Q"); q.style.fontSize = Math.round(C.size * 0.55) + "px"; inn.append(q); }
+        c.words.forEach((w, j) => { if (j) inn.append(document.createTextNode(" ")); const sp = el("span", "w" + (j === wi ? " on" : "")); hlFill(sp, w.w); inn.append(sp); });
+      }
+    }
+    document.querySelectorAll("#edCanvas .ov").forEach((o) => o.classList.toggle("sel", !!ED.sel && (ED.sel.type === o.dataset.sel || (ED.sel.type === "cap" && o.dataset.sel === "cap"))));
+    const tot = ED.m.total, t = out(b);
+    $("edTime").textContent = fmt1(t) + " / " + fmt1(tot);
+    $("edPlay").textContent = $("edVid").paused ? "▶" : "❚❚"; $("edPlayTag").hidden = !$("edVid").paused;
+    const sc = $("tlScroll"); const x = Math.round(t * ED.Z);
+    if (Math.abs(sc.scrollLeft - x) > 1) { ED.prog = x; sc.scrollLeft = x; }
+  }
+  function seekBase(b) { const v = $("edVid"); ED.b = clamp(b, 0, ED.st.duration); ED.lastB = ED.b; if (v.readyState) v.currentTime = ED.b; else v.addEventListener("loadedmetadata", () => (v.currentTime = ED.b), { once: true }); paint(); }
+  function tick() {
+    const v = $("edVid"); let b = v.currentTime;
+    for (const [a, c] of ED.m.cuts) if (b >= a - 0.02 && b < c - 0.02) { if (c >= ED.st.duration - 0.05) { v.pause(); b = a; } else { v.currentTime = c; b = c; } break; }
+    if (!v.paused) for (const s of ED.st.sfx) if (ED.lastB <= s.start && s.start < b && b - s.start < 0.3 && !inCut(s.start)) playSfx(s);
+    ED.lastB = b; ED.b = b; paint();
+    if (!v.paused) ED.raf = requestAnimationFrame(tick);
+  }
+  function playSfx(s) { const a = ED.audio[s.file]; if (!a) return; try { a.currentTime = 0; a.volume = clamp(s.vol, 0, 1); a.play().catch(() => {}); } catch {} }
+  function togglePlay() {
+    const v = $("edVid"); if (!v.currentSrc) return;
+    if (v.paused) { if (out(ED.b) >= ED.m.total - 0.05) seekBase(o2b(0)); v.play().then(() => { cancelAnimationFrame(ED.raf); ED.lastB = v.currentTime; ED.raf = requestAnimationFrame(tick); }).catch(() => {}); }
+    else v.pause();
+  }
+  function edPause() { const v = $("edVid"); if (v && !v.paused) v.pause(); }
+
+  // stage drag: move title / captions / hook / logo up and down
+  function stageDown(e) {
+    const o = e.target.closest(".ov"); const v = $("edVid");
+    if (!o || o.id === "ovCorner") { ED.drag = { kind: "tap", y0: e.clientY, x0: e.clientX }; return; }
+    const type = o.dataset.sel; const field = { title: ED.st.title, cap: ED.st.captions, hook: ED.st.hook, logo: ED.st.logo }[type];
+    if (type === "cap") { const c = curCap(ED.b); ED.sel = c ? { type: "cap", id: c.id } : { type: "capstyle" }; } else ED.sel = { type };
+    if (!v.paused) v.pause();
+    ED.drag = { kind: "stage", type, obj: field, y0: e.clientY, top0: field.top, before: JSON.stringify(ED.st), moved: false };
+    $("edStage").setPointerCapture(e.pointerId); renderTL(); renderInsp(); paint();
+  }
+  function stageMove(e) {
+    const d = ED.drag; if (!d || d.kind !== "stage") return;
+    const dy = (e.clientY - d.y0) / ED.k; if (!d.moved && Math.abs(dy) < 6) return;
+    if (!d.moved) { d.moved = true; ED.undo.push(d.before); ED.redo = []; ED.lastKey = ""; $("guideTop").hidden = false; $("guideBot").hidden = false; }
+    let top = Math.round((d.top0 + dy) / 2) * 2; top = clamp(top, 0, 1860);
+    d.obj.top = top; ED.ver++; paint();
+  }
+  function stageUp(e) {
+    const d = ED.drag; ED.drag = null; $("guideTop").hidden = true; $("guideBot").hidden = true;
+    if (!d) return;
+    if (d.kind === "tap") { if (Math.abs(e.clientX - d.x0) < 8 && Math.abs(e.clientY - d.y0) < 8) { ED.sel = null; togglePlay(); renderTL(); renderInsp(); paint(); } return; }
+    if (d.moved) touched(); else renderInsp();
+  }
+
+  // ---------- timeline ----------
+  function pad() { return Math.round($("tlScroll").clientWidth / 2); }
+  function selIs(type, id) { return !!ED.sel && ED.sel.type === type && (id == null || ED.sel.id === id); }
+  function findSel() {
+    const s = ED.sel; if (!s) return null;
+    if (s.type === "cap") return ED.st.captions.items.find((c) => c.id === s.id) || null;
+    if (s.type === "sfx") return ED.st.sfx.find((x) => x.id === s.id) || null;
+    if (s.type === "seg") return ED.m.segs.find((g) => Math.abs(g[0] - s.a) < 0.01) || null;
+    return true;
+  }
+  function renderTL() {
+    if (!ED.st) return;
+    const P = pad(), Z = ED.Z, tot = ED.m.total, inner = $("tlInner");
+    inner.replaceChildren(); inner.style.width = (P * 2 + tot * Z) + "px";
+    const row = (cls, label) => { const r = el("div", "tl-row " + cls); if (label) r.append(el("span", "tl-label", label)); inner.append(r); return r; };
+    // ruler
+    const ru = row("ruler"); const steps = [0.5, 1, 2, 5, 10, 15, 30]; const step = steps.find((s) => s * Z >= 56) || 30;
+    for (let t = 0, i = 0; t <= tot + 0.001; t = r3(t + step / 2), i++) { const tk = el("i", "tick" + (i % 2 ? "" : " major")); tk.style.left = (P + t * Z) + "px"; if (i % 2 === 0) tk.append(el("b", "", fmt1(t).replace(/\.0$/, ""))); ru.append(tk); }
+    ru.onclick = (e) => { const r = ru.getBoundingClientRect(); const t = (e.clientX - r.left - P) / Z; $("edVid").pause(); seekBase(o2b(clamp(t, 0, tot))); };
+    // video segments with filmstrip + waveform
+    const vr = row("vid", "영상"); const md = ED.doc.media || {}; const fs = md.filmstrip || {}; const fsu = safeUrl(fs.url); const wv = safeUrl(md.wave);
+    for (const [a, b] of ED.m.segs) {
+      const x = out(a), w = (b - a) * Z;
+      const blk = block(vr, "vseg", P + x * Z, w, "", { type: "seg", a });
+      const th = el("div", "thumbs"); const n = Math.ceil(w / 32);
+      for (let i = 0; i < n && fsu; i++) { const tt = a + (i * 32 + 16) / Z; const idx = clamp(Math.floor(tt * (fs.fps || 2)), 0, (fs.n || 1) - 1); const im = el("i"); im.style.backgroundImage = `url("${fsu}")`; im.style.backgroundSize = `${(fs.n || 1) * 32}px 57px`; im.style.backgroundPosition = `${-idx * 32}px -10px`; th.append(im); }
+      blk.append(th);
+      if (wv) { const wd = el("div", "wave"); wd.style.backgroundImage = `url("${wv}")`; wd.style.backgroundSize = `${ED.st.duration * Z}px 18px`; wd.style.backgroundPosition = `${-a * Z}px 0`; blk.append(wd); }
+    }
+    // text: title + hook
+    const tr = row("txt", "텍스트");
+    if (ED.st.title.show !== false) block(tr, "txt", P, tot * Z, "제목 · " + ED.st.title.lines.map(plainOf).join(" "), { type: "title" });
+    const HK = ED.st.hook;
+    if (HK.text) { const sp = span(HK.start, HK.end); if (sp) block(tr, "txt hook", P + sp[0] * Z, (sp[1] - sp[0]) * Z, plainOf(HK.text).replace(/\n/g, " "), { type: "hook" }, true); }
+    // captions
+    const cr = row("cap", "자막");
+    for (const c of ED.st.captions.items) { const sp = span(c.start, c.end); if (!sp) continue; block(cr, "cap", P + sp[0] * Z, Math.max(6, (sp[1] - sp[0]) * Z), (c.q ? "Q " : "") + c.words.map((w) => plainOf(w.w)).join(" "), { type: "cap", id: c.id }, true); }
+    // sfx
+    const sr = row("sfx", "효과음"); const lib = new Map(((md.sfx) || []).map((s) => [s.file, s]));
+    for (const s of ED.st.sfx) { if (inCut(s.start)) continue; const L = lib.get(s.file) || {}; block(sr, "sfx", P + out(s.start) * Z, Math.max(28, (L.dur || 0.5) * Z), "♪ " + (L.label || s.file), { type: "sfx", id: s.id }, false); }
+    edStatus(); paint();
+  }
+  function block(rowEl, cls, x, w, label, sel, handles) {
+    const b = el("div", "blk " + cls); b.style.left = x + "px"; b.style.width = Math.max(4, w) + "px";
+    if (label) b.append(document.createTextNode(label));
+    const on = selIs(sel.type, sel.id) && (sel.type !== "seg" || Math.abs(ED.sel.a - sel.a) < 0.01);
+    if (on) b.classList.add("sel");
+    if (on && handles) { b.append(el("span", "h l")); b.append(el("span", "h r")); }
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (ED.dragMoved) { ED.dragMoved = false; return; } ED.sel = sel; renderTL(); renderInsp(); });
+    if (on && sel.type !== "seg" && sel.type !== "title") b.addEventListener("pointerdown", (e) => blkDown(e, b, sel));
+    rowEl.append(b); return b;
+  }
+  function blkDown(e, b, sel) {
+    e.stopPropagation(); $("edVid").pause();
+    const mode = e.target.classList.contains("l") ? "l" : e.target.classList.contains("r") ? "r" : "m";
+    const obj = sel.type === "cap" ? ED.st.captions.items.find((c) => c.id === sel.id) : sel.type === "sfx" ? ED.st.sfx.find((s) => s.id === sel.id) : ED.st.hook;
+    if (!obj) return;
+    ED.drag = { kind: "blk", mode, obj, type: sel.type, x0: e.clientX, before: JSON.stringify(ED.st), o: clone(obj), moved: false, el: b };
+    b.setPointerCapture(e.pointerId);
+  }
+  function blkMove(e) {
+    const d = ED.drag; if (!d || d.kind !== "blk") return;
+    let dt = (e.clientX - d.x0) / ED.Z; if (!d.moved && Math.abs(e.clientX - d.x0) < 4) return;
+    if (!d.moved) { d.moved = true; ED.undo.push(d.before); ED.redo = []; ED.lastKey = ""; }
+    const o = d.o, obj = d.obj, dur = ED.st.duration, ph = ED.b, sn = 8 / ED.Z;
+    const snapTo = (v) => (Math.abs(v - ph) < sn ? ph : v);
+    if (d.type === "sfx") { obj.start = r3(clamp(snapTo(o.start + dt), 0, dur - 0.05)); }
+    else if (d.mode === "m") {
+      dt = clamp(dt, -o.start, dur - o.end);
+      let ns = snapTo(o.start + dt); const ne = snapTo(o.end + dt); if (ne !== o.end + dt) ns = ne - (o.end - o.start); dt = ns - o.start;
+      obj.start = r3(o.start + dt); obj.end = r3(o.end + dt);
+      if (obj.words) obj.words.forEach((w, i) => (w.t = r3(o.words[i].t + dt)));
+    } else if (d.mode === "l") {
+      obj.start = r3(clamp(snapTo(o.start + dt), 0, o.end - 0.2));
+      if (obj.words) obj.words.forEach((w, i) => (w.t = r3(Math.max(o.words[i].t, obj.start))));
+    } else {
+      obj.end = r3(clamp(snapTo(o.end + dt), o.start + 0.2, dur));
+      if (obj.words) obj.words.forEach((w, i) => (w.t = r3(Math.min(o.words[i].t, obj.end - 0.05))));
+    }
+    const P = pad(), Z = ED.Z;
+    if (d.type === "sfx") d.el.style.left = (P + out(obj.start) * Z) + "px";
+    else { const sp = span(obj.start, obj.end); if (sp) { d.el.style.left = (P + sp[0] * Z) + "px"; d.el.style.width = Math.max(6, (sp[1] - sp[0]) * Z) + "px"; } }
+    ED.ver++; paint();
+  }
+  function blkUp() { const d = ED.drag; if (!d || d.kind !== "blk") return; ED.drag = null; if (d.moved) { ED.dragMoved = true; setTimeout(() => (ED.dragMoved = false), 50); touched(); } }
+
+  // ---------- inspector ----------
+  function field(label, ...ctrls) { const f = el("div", "field"); f.append(el("label", "", label)); ctrls.forEach((c) => f.append(c)); return f; }
+  function seg(opts, val, pick) { const s = el("div", "seg"); for (const [v, l] of opts) { const b = el("button", "", l); b.setAttribute("aria-pressed", String(v === val)); b.onclick = () => pick(v); s.append(b); } return s; }
+  function slider(id, min, max, step, val, show, onv) {
+    const w = el("div", "slider"); const i = el("input"); i.type = "range"; i.id = id; i.min = min; i.max = max; i.step = step; i.value = val;
+    const o = el("span", "mono", show(val)); i.oninput = () => { o.textContent = show(+i.value); onv(+i.value); }; w.append(i, o); return w;
+  }
+  function nudge(val, onv, min, max) {
+    const w = el("div", "nudge"); const show = el("span", "mono", fmt1(val));
+    const mk = (d, l) => { const b = el("button", "", l); b.onclick = () => onv(r3(clamp(val + d, min, max))); return b; };
+    w.append(mk(-0.5, "−0.5"), mk(-0.1, "−0.1"), show, mk(0.1, "+0.1"), mk(0.5, "+0.5")); return w;
+  }
+  function chipsFor(toks, onToggle) { const c = el("div", "chips"); toks.forEach((t, i) => { const b = el("button", "", plainOf(t)); b.setAttribute("aria-pressed", String(hasHl(t))); b.onclick = () => onToggle(i); c.append(b); }); return c; }
+  function btn(label, fn, cls) { const b = el("button", cls || "ghost", label); b.onclick = fn; return b; }
+  const SW = ["#FFD43B", "#FF6B5E", "#5BE38B", "#5CC8FF", "#FFFFFF"];
+  function capStylePanel() {
+    const C = ED.st.captions; const box = el("div", "item"); box.append(el("h3", "", "자막 전체"));
+    box.append(field("모양", seg([["outline", "흰 글씨+테두리"], ["box", "흰 박스"], ["karaoke", "노래방"]], C.style, (v) => change((s) => { s.captions.style = v; if (v === "box" && s.captions.size > 58) s.captions.size = 54; if (v !== "box" && s.captions.size < 58) s.captions.size = 62; }))));
+    box.append(field("크기", slider("edCapSize", 36, 96, 2, C.size, (v) => v + "px", (v) => change((s) => (s.captions.size = v), { key: "capsize", tl: false, insp: false }))));
+    box.append(field("위치 (화면 위에서)", slider("edCapTop", 200, 1700, 10, C.top, (v) => v + "px", (v) => change((s) => (s.captions.top = v), { key: "captop", tl: false, insp: false }))));
+    const sw = el("div", "swatches"); for (const c of SW) { const b = el("button"); b.style.background = c; b.setAttribute("aria-label", "강조색 " + c); b.setAttribute("aria-pressed", String((C.hl || "").toUpperCase() === c)); b.onclick = () => change((s) => (s.captions.hl = c)); sw.append(b); }
+    box.append(field("강조색", sw));
+    box.append(el("div", "hint", "화면에서 자막을 위아래로 끌어도 위치가 바뀌어요. 점선 아래는 릴스 버튼에 가려져요."));
+    return box;
+  }
+  function renderInsp() {
+    const P = $("edInsp"); if (!ED.st) return; P.replaceChildren();
+    const s = ED.sel; const st = ED.st;
+    if (!s || s.type === "capstyle") {
+      const intro = el("div", "item"); intro.append(el("h3", "", "편집"));
+      intro.append(el("div", "hint", "타임라인이나 화면에서 고칠 것을 누르세요. 고른 것은 다시 눌러 끌면 옮겨지고, 양 끝을 끌면 길이가 바뀌어요. 바꾼 내용은 자동으로 저장돼요."));
+      P.append(intro, capStylePanel());
+      const vb = el("div", "item"); vb.append(el("h3", "", "소리"));
+      vb.append(field("목소리(영상 소리)", slider("edVoice", 0, 200, 10, Math.round((st.video.volume ?? 1) * 100), (v) => v + "%", (v) => change((x) => (x.video.volume = v / 100), { key: "voice", tl: false, insp: false }))));
+      vb.append(el("div", "hint", "100%보다 크게 하면 미리보기에선 100%로 들리고, 새 판에서 크게 반영돼요."));
+      P.append(vb); return;
+    }
+    if (s.type === "cap") {
+      const c = findSel(); if (!c) { ED.sel = null; renderInsp(); return; }
+      const box = el("div", "item"); box.append(el("h3", "", "자막"));
+      const ta = el("textarea"); ta.id = "edCapText"; ta.value = c.words.map((w) => plainOf(w.w)).join(" ");
+      ta.oninput = () => change((x) => { const cc = x.captions.items.find((i) => i.id === c.id); const toks = retext(cc.words.map((w) => w.w), ta.value); if (!toks.length) return;
+        if (toks.length === cc.words.length) cc.words = toks.map((w, i) => ({ w, t: cc.words[i].t }));
+        else { const d = (cc.end - cc.start) / toks.length; cc.words = toks.map((w, i) => ({ w, t: r3(cc.start + i * d) })); } }, { key: "captext:" + c.id, insp: false });
+      ta.onblur = () => renderInsp();
+      box.append(field("글자", ta));
+      box.append(field("강조할 단어 (눌러서 켜고 끄기)", chipsFor(c.words.map((w) => w.w), (i) => change((x) => { const w = x.captions.items.find((k) => k.id === c.id).words[i]; w.w = toggleTok(w.w); }))));
+      box.append(field("시작", nudge(c.start, (v) => change((x) => { const cc = x.captions.items.find((k) => k.id === c.id); cc.start = Math.min(v, cc.end - 0.2); cc.words.forEach((w) => (w.t = Math.max(w.t, cc.start))); }), 0, st.duration)));
+      box.append(field("끝", nudge(c.end, (v) => change((x) => { const cc = x.captions.items.find((k) => k.id === c.id); cc.end = Math.max(v, cc.start + 0.2); }), 0, st.duration)));
+      box.append(field("질문 표시 (Q)", seg([[true, "켜기"], [false, "끄기"]], !!c.q, (v) => change((x) => (x.captions.items.find((k) => k.id === c.id).q = v)))));
+      const acts = el("div", "row2");
+      acts.append(btn("재생선에서 나누기", splitCap), btn("앞 자막과 합치기", () => mergeCap(c.id)), btn("이 시점으로 가기", () => seekBase(c.start + 0.01)), btn("삭제", delSel, "ghost danger"));
+      box.append(acts); P.append(box, capStylePanel()); return;
+    }
+    if (s.type === "title") {
+      const T = st.title; const box = el("div", "item"); box.append(el("h3", "", "제목"));
+      [0, 1].forEach((li) => {
+        const line = T.lines[li] || ""; const inp = el("input"); inp.type = "text"; inp.id = "edTitle" + li; inp.value = plainOf(line); inp.placeholder = (li + 1) + "줄";
+        inp.oninput = () => change((x) => { const L = x.title.lines; while (L.length <= li) L.push(""); L[li] = retext(tokens(L[li]), inp.value).join(" "); }, { key: "title" + li, insp: false, tl: true });
+        inp.onblur = () => renderInsp();
+        box.append(field((li + 1) + "줄", inp, chipsFor(tokens(line), (i) => change((x) => { const tk = tokens(x.title.lines[li]); tk[i] = toggleTok(tk[i]); x.title.lines[li] = tk.join(" "); }))));
+      });
+      box.append(field("크기", slider("edTitleSize", 44, 110, 2, T.size, (v) => v + "px", (v) => change((x) => (x.title.size = v), { key: "tsize", tl: false, insp: false }))));
+      box.append(field("위치 (화면 위에서)", slider("edTitleTop", 120, 1500, 10, T.top, (v) => v + "px", (v) => change((x) => (x.title.top = v), { key: "ttop", tl: false, insp: false }))));
+      box.append(field("글자 그림자", seg([[true, "켜기"], [false, "끄기"]], !!T.shadow, (v) => change((x) => (x.title.shadow = v)))));
+      box.append(field("제목 보이기", seg([[true, "보이기"], [false, "숨기기"]], T.show !== false, (v) => change((x) => (x.title.show = v)))));
+      P.append(box); return;
+    }
+    if (s.type === "hook") {
+      const HK = st.hook; const box = el("div", "item"); box.append(el("h3", "", "첫 문구"));
+      const ta = el("textarea"); ta.id = "edHookText"; ta.value = plainOf(HK.text);
+      ta.oninput = () => change((x) => { const old = x.hook.text.split("\n").flatMap(tokens); x.hook.text = ta.value.split("\n").map((ln) => retext(old, ln).join(" ")).join("\n"); }, { key: "hook", insp: false });
+      ta.onblur = () => renderInsp();
+      box.append(field("글자 (줄바꿈 가능)", ta));
+      const lines = String(HK.text || "").split("\n");
+      lines.forEach((ln, li) => box.append(chipsFor(tokens(ln), (i) => change((x) => { const L = x.hook.text.split("\n"); const tk = tokens(L[li]); tk[i] = toggleTok(tk[i]); L[li] = tk.join(" "); x.hook.text = L.join("\n"); }))));
+      box.append(field("크기", slider("edHookSize", 40, 120, 2, HK.size, (v) => v + "px", (v) => change((x) => (x.hook.size = v), { key: "hsize", tl: false, insp: false }))));
+      box.append(field("위치 (화면 위에서)", slider("edHookTop", 120, 1600, 10, HK.top, (v) => v + "px", (v) => change((x) => (x.hook.top = v), { key: "htop", tl: false, insp: false }))));
+      box.append(field("시작", nudge(HK.start, (v) => change((x) => (x.hook.start = Math.min(v, x.hook.end - 0.3))), 0, st.duration)));
+      box.append(field("끝", nudge(HK.end, (v) => change((x) => (x.hook.end = Math.max(v, x.hook.start + 0.3))), 0, st.duration)));
+      box.append(btn("첫 문구 지우기", delSel, "ghost danger"));
+      P.append(box); return;
+    }
+    if (s.type === "logo") {
+      const LG = st.logo; const box = el("div", "item"); box.append(el("h3", "", "로고"));
+      box.append(field("종류", seg([["wordmark", "글자"], ["emblem", "엠블럼"], ["both", "글자+작은 엠블럼"], ["none", "없음"]], LG.kind, (v) => change((x) => (x.logo.kind = v)))));
+      box.append(field("크기", slider("edLogoW", 120, 600, 10, LG.width, (v) => v + "px", (v) => change((x) => (x.logo.width = v), { key: "lw", tl: false, insp: false }))));
+      box.append(field("위치 (화면 위에서)", slider("edLogoTop", 120, 1800, 10, LG.top, (v) => v + "px", (v) => change((x) => (x.logo.top = v), { key: "ltop", tl: false, insp: false }))));
+      P.append(box); return;
+    }
+    if (s.type === "sfx") {
+      const sx = findSel(); if (!sx) { ED.sel = null; renderInsp(); return; }
+      const box = el("div", "item"); box.append(el("h3", "", "효과음"));
+      const lib = el("div", "lib");
+      for (const L of (ED.doc.media && ED.doc.media.sfx) || []) { const b = el("button", "", "▶ " + L.label); b.setAttribute("aria-pressed", String(L.file === sx.file)); b.onclick = () => { playSfx({ file: L.file, vol: sx.vol }); if (L.file !== sx.file) change((x) => (x.sfx.find((k) => k.id === sx.id).file = L.file)); }; lib.append(b); }
+      box.append(field("소리 (누르면 들어보고 바뀌어요)", lib));
+      box.append(field("크기", slider("edSfxVol", 0, 150, 5, Math.round(sx.vol * 100), (v) => v + "%", (v) => change((x) => (x.sfx.find((k) => k.id === sx.id).vol = r3(v / 100)), { key: "sv:" + sx.id, tl: false, insp: false }))));
+      box.append(field("나오는 시점", nudge(sx.start, (v) => change((x) => (x.sfx.find((k) => k.id === sx.id).start = v)), 0, st.duration - 0.05)));
+      const acts = el("div", "row2"); acts.append(btn("재생선으로 옮기기", () => change((x) => (x.sfx.find((k) => k.id === sx.id).start = r3(ED.b)))), btn("삭제", delSel, "ghost danger"));
+      box.append(acts); P.append(box); return;
+    }
+    if (s.type === "seg") {
+      const g = findSel(); if (!g) { ED.sel = null; renderInsp(); return; }
+      const box = el("div", "item"); box.append(el("h3", "", "영상 조각"));
+      box.append(el("div", "hint", `${fmt1(out(g[0]))} ~ ${fmt1(out(g[1]))} (${(g[1] - g[0]).toFixed(1)}초). 필요 없는 부분은 재생선을 놓고 [자르기]로 나눈 뒤 그 조각을 지우세요.`));
+      const acts = el("div", "row2"); acts.append(btn("이 조각 지우기", delSel, "ghost danger")); box.append(acts);
+      if (ED.m.cuts.length) {
+        const cb = el("div", "row2");
+        ED.m.cuts.forEach(([a, b]) => cb.append(btn(`되살리기 ${b - a < 60 ? (b - a).toFixed(1) + "초" : ""} (${fmt1(out(a))} 자리)`, () => change((x) => { x.cuts = x.cuts.filter((c) => !(c[0] >= a - 0.001 && c[1] <= b + 0.001)); }))));
+        box.append(field("지운 부분", cb));
+      }
+      P.append(box); return;
+    }
+  }
+
+  // ---------- actions ----------
+  const nid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  function splitCap() {
+    const c = ED.sel && ED.sel.type === "cap" ? findSel() : null; if (!c) return false;
+    const b = ED.b; if (!(b > c.start + 0.1 && b < c.end - 0.1)) { toast("재생선을 이 자막 가운데에 놓고 눌러 주세요."); return true; }
+    change((x) => {
+      const its = x.captions.items; const i = its.findIndex((k) => k.id === c.id); const cc = its[i];
+      let left = cc.words.filter((w) => w.t < b), right = cc.words.filter((w) => w.t >= b);
+      if (!left.length || !right.length) { const h = Math.ceil(cc.words.length / 2); left = cc.words.slice(0, h); right = cc.words.slice(h); }
+      if (!right.length) right = [{ w: "", t: b }];
+      const n = { id: nid("c"), start: r3(b), end: cc.end, q: cc.q, words: right.map((w) => ({ w: w.w, t: Math.max(w.t, b) })) };
+      cc.words = left; cc.end = r3(b); its.splice(i + 1, 0, n);
+    });
+    return true;
+  }
+  function mergeCap(id) {
+    const its = ED.st.captions.items; const i = its.findIndex((k) => k.id === id); if (i <= 0) { toast("앞에 합칠 자막이 없어요."); return; }
+    change((x) => { const L = x.captions.items; const a = L[i - 1], c = L[i]; a.words = a.words.concat(c.words); a.end = Math.max(a.end, c.end); L.splice(i, 1); });
+    ED.sel = { type: "cap", id: its[i - 1].id }; renderInsp(); renderTL();
+  }
+  function splitVideo() {
+    const b = ED.b; const g = ED.m.segs.find(([a, c]) => b > a + 0.1 && b < c - 0.1);
+    if (!g) { toast("영상 조각 가운데에 재생선을 놓고 눌러 주세요."); return; }
+    change((x) => { x.splits = (x.splits || []).concat([r3(b)]); });
+    ED.sel = { type: "seg", a: r3(b) }; renderTL(); renderInsp();
+  }
+  function delSel() {
+    const s = ED.sel; if (!s) return;
+    if (s.type === "cap") change((x) => (x.captions.items = x.captions.items.filter((c) => c.id !== s.id)));
+    else if (s.type === "sfx") change((x) => (x.sfx = x.sfx.filter((c) => c.id !== s.id)));
+    else if (s.type === "hook") change((x) => (x.hook.text = ""));
+    else if (s.type === "seg") { const g = findSel(); if (!g) return; if (ED.m.total - (g[1] - g[0]) < 1) { toast("영상을 전부 지울 수는 없어요."); return; } change((x) => (x.cuts = (x.cuts || []).concat([[r3(g[0]), r3(g[1])]]))); }
+    else if (s.type === "title") change((x) => (x.title.show = false));
+    else if (s.type === "logo") change((x) => (x.logo.kind = "none"));
+    else return;
+    ED.sel = null; renderTL(); renderInsp();
+  }
+  function addCap() {
+    const b = inCut(ED.b) ? o2b(out(ED.b)) : ED.b; const id = nid("c");
+    change((x) => { const its = x.captions.items; const e = r3(Math.min(x.duration, b + 1.5)); const i = its.findIndex((c) => c.start > b); const c = { id, start: r3(b), end: e, q: false, words: [{ w: "새", t: r3(b) }, { w: "자막", t: r3(b + 0.4) }] }; if (i < 0) its.push(c); else its.splice(i, 0, c); });
+    ED.sel = { type: "cap", id }; renderTL(); renderInsp(); const ta = $("edCapText"); if (ta) { ta.focus(); ta.select(); }
+  }
+  function addSfx() {
+    const lib = (ED.doc.media && ED.doc.media.sfx) || []; const id = nid("s"); const f = (lib.find((l) => l.file === "whoosh.wav") || lib[0] || {}).file || "whoosh.wav";
+    change((x) => x.sfx.push({ id, file: f, start: r3(ED.b), vol: 0.5 }));
+    ED.sel = { type: "sfx", id }; renderTL(); renderInsp();
+  }
+  function addHook() {
+    if (ED.st.hook.text) { ED.sel = { type: "hook" }; renderTL(); renderInsp(); return; }
+    change((x) => { x.hook.text = "첫 문구를\n입력하세요"; x.hook.start = r3(ED.b); x.hook.end = r3(Math.min(x.duration, ED.b + 3)); });
+    ED.sel = { type: "hook" }; renderTL(); renderInsp(); const ta = $("edHookText"); if (ta) { ta.focus(); ta.select(); }
+  }
+  function zoom(f) { const t = out(ED.b); ED.Z = clamp(ED.Z * f, 8, 320); renderTL(); const x = Math.round(t * ED.Z); ED.prog = x; $("tlScroll").scrollLeft = x; }
+
+  // ---------- editor wiring ----------
+  (() => {
+    const v = $("edVid");
+    v.addEventListener("pause", () => { cancelAnimationFrame(ED.raf); if (ED.st) { ED.b = v.currentTime; paint(); } });
+    v.addEventListener("seeked", () => { if (ED.st && v.paused) paint(); });
+    v.addEventListener("ended", () => paint());
+    $("edPlay").onclick = togglePlay;
+    $("edUndo").onclick = () => undoRedo(ED.undo, ED.redo);
+    $("edRedo").onclick = () => undoRedo(ED.redo, ED.undo);
+    $("edSplit").onclick = () => { if (!splitCap()) splitVideo(); };
+    $("edDel").onclick = delSel;
+    $("edAddCap").onclick = addCap; $("edAddSfx").onclick = addSfx; $("edAddHook").onclick = addHook;
+    $("edZoomIn").onclick = () => zoom(1.5); $("edZoomOut").onclick = () => zoom(1 / 1.5);
+    $("edSend").onclick = send;
+    const stg = $("edStage");
+    stg.addEventListener("pointerdown", stageDown); stg.addEventListener("pointermove", stageMove);
+    stg.addEventListener("pointerup", stageUp); stg.addEventListener("pointercancel", stageUp);
+    const sc = $("tlScroll");
+    sc.addEventListener("scroll", () => {
+      if (!ED.st) return;
+      if (Math.abs(sc.scrollLeft - ED.prog) <= 1) return;
+      ED.prog = -1; const v2 = $("edVid"); if (!v2.paused) v2.pause();
+      const b = o2b(clamp(sc.scrollLeft / ED.Z, 0, ED.m.total)); ED.b = b; ED.lastB = b; if (v2.readyState) v2.currentTime = b; paint();
+    }, { passive: true });
+    sc.addEventListener("wheel", (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); } }, { passive: false });
+    $("tlInner").addEventListener("click", (e) => { if (e.target === $("tlInner") || e.target.classList.contains("tl-row")) { if (!e.target.classList.contains("ruler")) { ED.sel = null; renderTL(); renderInsp(); } } });
+    document.addEventListener("pointermove", blkMove); document.addEventListener("pointerup", blkUp); document.addEventListener("pointercancel", blkUp);
+    document.addEventListener("keydown", (e) => {
+      if (S.tab !== "edit" || !ED.st) return;
+      const tag = (e.target.tagName || "").toLowerCase(); if (tag === "input" || tag === "textarea") return;
+      if (e.key === " ") { e.preventDefault(); togglePlay(); }
+      else if ((e.key === "Delete" || e.key === "Backspace") && ED.sel) { e.preventDefault(); delSel(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? undoRedo(ED.redo, ED.undo) : undoRedo(ED.undo, ED.redo); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); $("edVid").pause(); seekBase(o2b(clamp(out(ED.b) + (e.key === "ArrowLeft" ? -1 : 1) / 30 * (e.shiftKey ? 30 : 1), 0, ED.m.total))); }
+    });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (S.tab === "edit" && ED.st) { layout(); renderTL(); } }).observe($("edStage"));
+  })();
 
   // ---------- wiring ----------
   const vid = $("vid");
@@ -399,11 +1040,8 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
   $("addBtn").onclick = submitNote;
   $("sendBtn").onclick = sendAll;
   $("vsel").onchange = (e) => { S.vid = e.target.value; S.ring = null; renderVideo(); };
-  $("editBtn").onclick = requestEdit;
-  document.querySelectorAll("#v-edit .seg").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.edit[seg.dataset.key] = b.dataset.v; store.set("edit", S.edit); renderEdit(); }));
-  ["sfxVol", "bgmVol"].forEach((id) => $(id).addEventListener("input", (e) => ($(id + "Out").textContent = e.target.value + "%")));
   const tabs = { video: "t-video", pick: "t-pick", edit: "t-edit" };
-  for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) { $(id2).setAttribute("aria-selected", String(k2 === k)); $("v-" + k2).hidden = k2 !== k; } if (k === "pick") renderPick(); };
+  for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) { $(id2).setAttribute("aria-selected", String(k2 === k)); $("v-" + k2).hidden = k2 !== k; } if (k === "pick") renderPick(); if (k !== "edit") edPause(); else { $("vid").pause(); edSync(true); } };
   const closeDrawer = () => { $("side").classList.remove("open"); $("scrim").classList.remove("open"); };
   $("menuBtn").onclick = () => { $("side").classList.add("open"); $("scrim").classList.add("open"); };
   $("scrim").onclick = closeDrawer;
@@ -430,6 +1068,7 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
       renderAll();
     }, onErr);
     db.collection("notes").onSnapshot((s) => { S.notes = rows(s); renderProjects(); renderHeader(); renderNotes(); renderRing(); }, onErr);
+    db.collection("edits").onSnapshot((s) => { S.edits = {}; for (const d of rows(s)) S.edits[d.projectId || d.id] = d; edSync(); }, onErr);
     db.collection("choices").onSnapshot((s) => { S.choices = {}; for (const d of rows(s)) S.choices[d.projectId || d.id] = d; if (S.tab === "pick") renderPick(); }, onErr);
   }
   renderAll(); boot();
