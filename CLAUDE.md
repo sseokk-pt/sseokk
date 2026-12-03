@@ -41,6 +41,8 @@
 
 "편집 판 올려줘"라고 하면(또는 새 판을 올린 뒤) 편집 탭에서 바로 고칠 수 있게 `edits/<작품id>`를 만든다.
 - 작품 폴더에서 `python3 build.py . --reset-edit`(picks.json으로 `edit.json`을 새로 만듦, 이미 고친 `edit.json`이 있으면 하지 않는다) 또는 지금 `edit.json`을 쓴다.
+- 기본 영상: 세로 꽉 채움은 `assets/video/reframed-tall.mp4`, 가로 영상 배치는 `./make_base.sh assets/video/source.mp4 '<EDL>' assets/video/base.mp4`로 만든 것.
+- 보내지 않은 편집이 남아 있으면 지우지 말고 새 `edits` 문서의 `prevDraft`에 옮겨 둔다(`rev`는 이전보다 크게).
 - `./board_media.sh <기본 영상>`으로 미리보기 영상·필름스트립·파형·효과음 mp4를 만들고 `Artifact`(`asset: true`)로 올린다. 효과음은 wav를 못 올리니 mp4로 올린다.
 - `edits/<작품id>`를 `set`으로 만든다: `state`=`base`=edit.json, `media`에 올린 url, `rev: 1`, `status: "draft"`.
 - `build.py`가 `edit.json`을 읽어 자르기(`cuts`), 자막 글자·시간·강조, 제목·첫 문구·로고 위치와 크기, 효과음, 목소리 크기를 그대로 반영한다. `edit.json`이 없으면 picks.json으로 만든다.
