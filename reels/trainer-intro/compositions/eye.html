@@ -1,0 +1,53 @@
+<html data-composition-variables='[{"id": "eye_l0", "type": "string", "label": "eye line 1", "default": "물리치료사 면허"}, {"id": "eye_l1", "type": "string", "label": "eye line 2", "default": "통증의 원인부터 찾습니다"}, {"id": "eye_kick", "type": "string", "label": "eye label", "default": "THE EYE"}]'>
+<template>
+  <style>
+    
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Medium.woff2') format('woff2');font-weight:500}
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700}
+@font-face{font-family:'Pretendard';src:url('assets/fonts/Pretendard-Black.woff2') format('woff2');font-weight:900}
+
+    #root { position:absolute; inset:0; overflow:hidden; background:#0B0B0C; font-family:'Pretendard',sans-serif; }
+    #root .ph { position:absolute; inset:0; }
+    #root .ph.card { inset:auto; left:270px; top:230px; width:540px; height:776px; box-shadow:0 30px 80px rgba(0,0,0,0.6); border-radius:6px; overflow:hidden; }
+    #root .ph img { width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+    #root .scrim { position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,11,12,0.12) 0%, rgba(11,11,12,0.05) 36.8%, rgba(11,11,12,0.62) 44.8%, rgba(11,11,12,0.66) 74.5%, rgba(11,11,12,0.15) 83.3%, rgba(11,11,12,0.35) 100%); }
+    #root .txt { position:absolute; left:140px; top:1000px; width:640px; color:#EDEDEA; }
+    #root .kick { overflow:hidden; margin-bottom:22px; }
+    #root .kick span { display:inline-block; font-size:30px; font-weight:700; letter-spacing:0.22em; color:#D6D7DA; border-top:3px solid #EDEDEA; padding-top:14px; }
+    #root .ln { overflow:hidden; line-height:1.12; padding-bottom:6px; }
+    #root .ln span { display:inline-block; text-shadow:0 2px 18px rgba(0,0,0,0.55); }
+    #root .md { font-size:58px; font-weight:700; }
+    #root .lg { font-size:78px; font-weight:900; letter-spacing:-0.02em; }
+    #root .xl { font-size:104px; font-weight:900; letter-spacing:-0.03em; }
+    #root .huge { font-size:176px; font-weight:900; letter-spacing:-0.04em; line-height:1.0; }
+  </style>
+  <div id="root" data-composition-id="eye" data-width="1080" data-height="1920">
+    <div class="ph card"><img id="eye-img" src="assets/img/cert-license.jpg" alt="" /></div>
+    
+    <div class="txt" data-layout-allow-overflow>
+      <div class="kick"><span id="eye-kick" data-var-text="eye_kick">THE EYE</span></div>
+      <div class="ln lg"><span id="eye-l0" data-var-text="eye_l0">물리치료사 면허</span></div>
+      <div class="ln md"><span id="eye-l1" data-var-text="eye_l1">통증의 원인부터 찾습니다</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#eye-img", { scale: 1.14 }, { scale: 1.0, duration: 2.5, ease: "power2.out" }, 0);
+    tl.fromTo('#eye-kick', { yPercent: 110 }, { yPercent: 0, duration: 0.35, ease: 'power3.out' }, 0.08);
+    const lines = ["#eye-l0", "#eye-l1"];
+    const big = [];
+    const t0 = 0;
+    const still = false;
+    lines.forEach((s, k) => {
+      if (still) {
+        tl.fromTo(s, { scale: 1.06, transformOrigin: "0% 50%" }, { scale: 1, duration: 0.6, ease: "power2.out" }, 0);
+      } else if (big.includes(s)) {
+        tl.fromTo(s, { yPercent: 105, scale: 0.9 }, { yPercent: 0, scale: 1, duration: 0.42, ease: "back.out(1.6)" }, Math.max(0, t0 + 0.18 + k * 0.16));
+      } else {
+        tl.fromTo(s, { yPercent: 105 }, { yPercent: 0, duration: 0.38, ease: "power3.out" }, Math.max(0, t0 + 0.15 + k * 0.13));
+      }
+    });
+    window.__timelines["eye"] = tl;
+  </script>
+</template>
+</html>

@@ -1,0 +1,60 @@
+[
+ {
+  "id": "sfx-cut1",
+  "file": "whoosh-a.wav",
+  "start": 2.383,
+  "vol": 0.7,
+  "dur": 0.6
+ },
+ {
+  "id": "sfx-cut2",
+  "file": "whoosh-b.wav",
+  "start": 4.883,
+  "vol": 0.7,
+  "dur": 0.6
+ },
+ {
+  "id": "sfx-pop1",
+  "file": "pop-a.wav",
+  "start": 5.716,
+  "vol": 0.8,
+  "dur": 0.099
+ },
+ {
+  "id": "sfx-cut3",
+  "file": "whoosh-c.wav",
+  "start": 7.483,
+  "vol": 0.7,
+  "dur": 0.6
+ },
+ {
+  "id": "sfx-pop2",
+  "file": "pop-b.wav",
+  "start": 7.996,
+  "vol": 0.8,
+  "dur": 0.157,
+  "track": 3
+ },
+ {
+  "id": "sfx-cut4",
+  "file": "whoosh-a.wav",
+  "start": 10.083,
+  "vol": 0.6,
+  "dur": 0.6
+ },
+ {
+  "id": "sfx-riser",
+  "file": "riser.wav",
+  "start": 11.54,
+  "vol": 0.45,
+  "dur": 1.2
+ },
+ {
+  "id": "sfx-impact",
+  "file": "impact.wav",
+  "start": 12.675,
+  "vol": 0.9,
+  "dur": 0.282,
+  "track": 3
+ }
+]

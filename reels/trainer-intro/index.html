@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin:0; padding:0; box-sizing:border-box; }
+      html, body { margin:0; width:1080px; height:1920px; overflow:hidden; background:#0B0B0C; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15.5" data-width="1080" data-height="1920">
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0.0" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="eye" data-composition-id="eye" data-composition-src="compositions/eye.html" data-start="2.6" data-duration="2.5" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="body" data-composition-id="body" data-composition-src="compositions/body.html" data-start="5.1" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="proof" data-composition-id="proof" data-composition-src="compositions/proof.html" data-start="7.7" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="motto" data-composition-id="motto" data-composition-src="compositions/motto.html" data-start="10.3" data-duration="2.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="cta" data-composition-id="cta" data-composition-src="compositions/cta.html" data-start="12.7" data-duration="2.8" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <audio id="sfx-cut1" class="clip" src="assets/sfx/whoosh-a.wav" data-start="2.383" data-duration="0.6" data-track-index="2" data-volume="0.7"></audio>
+      <audio id="sfx-cut2" class="clip" src="assets/sfx/whoosh-b.wav" data-start="4.883" data-duration="0.6" data-track-index="2" data-volume="0.7"></audio>
+      <audio id="sfx-pop1" class="clip" src="assets/sfx/pop-a.wav" data-start="5.716" data-duration="0.099" data-track-index="2" data-volume="0.8"></audio>
+      <audio id="sfx-cut3" class="clip" src="assets/sfx/whoosh-c.wav" data-start="7.483" data-duration="0.6" data-track-index="2" data-volume="0.7"></audio>
+      <audio id="sfx-pop2" class="clip" src="assets/sfx/pop-b.wav" data-start="7.996" data-duration="0.157" data-track-index="3" data-volume="0.8"></audio>
+      <audio id="sfx-cut4" class="clip" src="assets/sfx/whoosh-a.wav" data-start="10.083" data-duration="0.6" data-track-index="2" data-volume="0.6"></audio>
+      <audio id="sfx-riser" class="clip" src="assets/sfx/riser.wav" data-start="11.54" data-duration="1.2" data-track-index="2" data-volume="0.45"></audio>
+      <audio id="sfx-impact" class="clip" src="assets/sfx/impact.wav" data-start="12.675" data-duration="0.282" data-track-index="3" data-volume="0.9"></audio>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
