@@ -72,7 +72,7 @@ FONT = """
 # per-layout geometry (caption box is 98px tall; its bottom stays <= 1248, the Reels safe line)
 GEO = {
   "band": dict(title_top=300, title_px=74, vtop=520, vh=608, cap_y=1150, logo_top=1300, hook_top=850, fit="cover", pos="50% 50%"),
-  "full": dict(title_top=300, title_px=74, vtop=0, vh=1920, cap_y=1150, logo_top=1300, hook_top=820, fit="cover", pos="38% 50%"),
+  "full": dict(title_top=300, title_px=74, vtop=520, vh=1400, cap_y=1150, logo_top=1300, hook_top=545, fit="cover", pos="50% 50%"),
   "big":  dict(title_top=300, title_px=64, vtop=470, vh=760, cap_y=1110, logo_top=1290, hook_top=880, fit="cover", pos="50% 50%"),
 }[LAYOUT]
 
@@ -163,7 +163,7 @@ def build():
         "both": '<img id="frame-logo" src="assets/img/logo-wordmark.webp" alt="FOCUS FITNESS JEONJU" style="width:300px" />',
     }[LOGO]
     corner = ('<div class="corner" data-layout-ignore><img src="assets/img/logo-emblem.png" alt="" /></div>' if LOGO == "both" else "")
-    scrims = ('<div class="scrim-top"></div><div class="scrim-bot"></div>' if full else "")
+    scrims = ""
     title = "\n      ".join(f'<div class="tl" id="frame-t{i}">{markup(t)}</div>' for i, t in enumerate(TITLE))
     write(os.path.join(P, "compositions/frame.html"), f"""<template>
   <style>
@@ -241,8 +241,11 @@ def build():
 """)
     # ---- root ----
     vids, t = [], 0.0
-    for i, (a, b) in enumerate(EDL):
-        vids.append(f'      <video id="clip-{i}" class="clip" src="{SRC}" data-start="{round(t,3)}" data-duration="{round(b-a,3)}" data-media-start="{a}" data-track-index="0" data-has-audio="true" playsinline style="position:absolute;left:0;top:{g["vtop"]}px;width:{W}px;height:{g["vh"]}px;object-fit:{g["fit"]};object-position:{g["pos"]};z-index:1"></video>')
+    # full layout plays the face-following crop made by reframe.py (EDL already applied)
+    edl = [(0.0, TOTAL)] if full else EDL
+    src = "assets/video/reframed.mp4" if full else SRC
+    for i, (a, b) in enumerate(edl):
+        vids.append(f'      <video id="clip-{i}" class="clip" src="{src}" data-start="{round(t,3)}" data-duration="{round(b-a,3)}" data-media-start="{a}" data-track-index="0" data-has-audio="true" playsinline style="position:absolute;left:0;top:{g["vtop"]}px;width:{W}px;height:{g["vh"]}px;object-fit:{g["fit"]};object-position:{g["pos"]};z-index:1"></video>')
         t += b - a
     sfx = json.load(open(os.path.join(P, "sfx.json"))) if os.path.exists(os.path.join(P, "sfx.json")) else []
     aud = "\n".join(f'      <audio id="{s["id"]}" class="clip" src="assets/sfx/{s["file"]}" data-start="{s["start"]}" data-duration="{s["dur"]}" data-track-index="4" data-volume="{s["vol"]}"></audio>' for s in sfx)
