@@ -218,6 +218,22 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
 .blk.vseg .wave { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background-color: #121214; background-repeat: no-repeat; mix-blend-mode: normal; opacity: 0.9; }
 @media (min-width: 861px) { body.memo-open .ed-stage { height: clamp(220px, calc(100dvh - 425px), 600px); } body.memo-open .ed-insp { max-height: clamp(220px, calc(100dvh - 425px), 600px); } }
 @media (max-width: 860px) { body.memo-open .ed-stage { height: clamp(200px, calc(100dvh - 495px), 480px); } }
+.steps { list-style: none; margin: 0; padding: 0 0 8px; display: flex; gap: 6px; border-bottom: 1px solid var(--line); min-width: 0; }
+.steps li { flex: 1; min-width: 0; display: flex; }
+.step { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 6px 10px; }
+.step b { grid-row: 1 / 3; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--line); color: var(--fg); font-size: 12px; }
+.step span { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step em { font-style: normal; font-size: 11px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1em; }
+button.step[aria-selected="true"] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+div.step { background: transparent; border-style: dashed; }
+.step.k-done b { background: var(--ok); color: var(--bg); }
+.step.k-now b { background: var(--mark); color: var(--mark-ink); }
+.step.k-wait b { background: var(--sent); color: var(--bg); }
+.step.k-now em { color: var(--mark); } .step.k-wait em { color: var(--sent); }
+.pick-note { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.pick-note b { color: var(--fg); }
+body.editing .step { padding: 4px 8px; }
+@media (max-width: 480px) { .step { padding: 5px 7px; column-gap: 6px; } .step span { font-size: 13px; } .step b { width: 20px; height: 20px; font-size: 11px; } }
 body.editing .main { padding-block: 10px 16px; gap: 8px; }
 body.editing #sendBtn, body.editing #newTag { display: none; }
 body.editing .topbar h1 { font-size: 18px; }
@@ -265,10 +281,11 @@ body.editing .tab { padding: 6px 12px; }
       <span class="spacer"></span>
       <button class="send" id="sendBtn" disabled>클로드에게 보내기</button>
     </div>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="t-edit" aria-selected="true">영상·편집</button>
-      <button class="tab" role="tab" id="t-pick" aria-selected="false">고르기</button>
-    </div>
+    <ol class="steps" role="tablist" aria-label="진행 단계">
+      <li><button class="step" role="tab" id="t-pick" aria-selected="false"><b>1</b><span>시안 고르기</span><em id="st1"></em></button></li>
+      <li><div class="step" id="t-make"><b>2</b><span>영상 만들기</span><em id="st2"></em></div></li>
+      <li><button class="step" role="tab" id="t-edit" aria-selected="true"><b>3</b><span>영상·편집</span><em id="st3"></em></button></li>
+    </ol>
 
     <section id="v-video" class="work" hidden>
       <div class="final-bar" id="finalBar" hidden><button class="tb" id="backToEdit">← 편집 화면으로</button><span>완성본(실제 렌더)을 보면서 메모를 남기는 화면이에요.</span></div>
@@ -277,7 +294,7 @@ body.editing .tab { padding: 6px 12px; }
           <video id="vid" playsinline preload="metadata"></video>
           <div class="hit" id="hit" aria-label="영상 화면. 재생 중엔 누르면 멈추고, 멈춘 상태에선 누른 자리에 동그라미가 찍혀요."></div>
           <div class="paused-tag" id="pausedTag" hidden>멈춤 · 화면을 눌러 표시</div>
-          <div class="empty-stage" id="emptyStage">아직 올라온 영상이 없어요.<br>채팅에서 영상을 만들면 여기에 v1로 떠요.</div>
+          <div class="empty-stage" id="emptyStage">아직 영상이 없어요.<br>① 시안 고르기에서 고르고 보내면<br>클로드가 만들어 여기에 올려요.</div>
         </div>
         <div class="controls">
           <button id="playBtn" aria-label="재생">▶</button>
@@ -448,10 +465,31 @@ body.editing .tab { padding: 6px 12px; }
     }
   }
 
+  function stepState(pid) {
+    const c = S.choices[pid]; const vs = projVersions(pid); const lv = vs[vs.length - 1]; const ed = S.edits[pid];
+    const s1 = !c ? { t: "이 작품은 없음", k: "skip" } : c.submitted ? { t: "고름", k: "done" } : { t: "고를 차례", k: "now" };
+    const made = !!lv && (!c || !c.submitted || !c.submittedAt || String(lv.createdAt || "") >= String(c.submittedAt));
+    const s2 = made ? { t: (lv.label || "v" + lv.n) + " 나옴", k: "done" } : c && c.submitted ? { t: "채팅에 \"피드백 확인\"", k: "wait" } : { t: "고른 뒤에", k: "later" };
+    const s3 = !lv ? { t: "영상 나온 뒤에", k: "later" } : !ed ? { t: "완성본 보며 메모", k: made ? "now" : "later" } : ed.status === "sent" ? { t: "보냄 · 새 판 기다리는 중", k: "wait" } : { t: made ? "고칠 차례" : "새 판 나온 뒤에", k: made ? "now" : "later" };
+    return { s1, s2, s3, made, c, lv };
+  }
+  function renderSteps() {
+    if (!S.pid) return; const st = stepState(S.pid);
+    [["t-pick", "st1", st.s1], ["t-make", "st2", st.s2], ["t-edit", "st3", st.s3]].forEach(([id, em, v]) => { $(em).textContent = v.t; $(id).className = "step k-" + v.k; });
+  }
+  function autoTab() {
+    if (!S.pid || !S.choicesLoaded || S.autoFor === S.pid) return;
+    S.autoFor = S.pid; const st = stepState(S.pid);
+    setTab(st.s1.k === "now" || (st.c && st.c.submitted && !st.made) ? "pick" : "edit");
+  }
+
   function renderPick() {
     const box = $("pickBody"); box.replaceChildren();
     const c = S.choices[S.pid];
     if (!c || !Array.isArray(c.items) || !c.items.length) { box.append(el("div", "blank", "고를 거리가 아직 없어요. 채팅에서 \"다음 릴스 고르기 판 올려줘\"라고 하면 제목 문구, 글꼴, 자막 방식을 A·B·C로 올려 드려요.")); return; }
+    const ps = stepState(S.pid);
+    if (c.submitted) box.append(el("div", "pick-note", ps.made ? `이 조합으로 ${ps.lv.label || "v" + ps.lv.n}을 만들었어요. 다른 조합으로 바꾸려면 다시 골라 [다시 보내기]를 누르세요. 고친 곳은 ③ 영상·편집에서 직접 고치면 돼요.` : "이 조합으로 보냈어요. 채팅에서 \"피드백 확인\"이라고 하면 영상을 만들어 ③ 영상·편집에 올려 드려요."));
+    else box.append(el("div", "pick-note", "부분마다 마음에 드는 보기를 하나씩 고르고 맨 아래 [이대로 만들기]를 누르세요. 그림은 실제 영상에 나오는 모양 그대로예요."));
     S.pickDraft = S.pickDraft || store.get("pickDraft", {});
     const picks = S.pickDraft[S.pid] || (S.pickDraft[S.pid] = Object.assign({}, c.picks || {}));
     for (const it of c.items) {
@@ -480,14 +518,14 @@ body.editing .tab { padding: 6px 12px; }
     box.append(go);
   }
 
-  function renderAll() { renderProjects(); renderHeader(); renderVideo(); if (S.tab === "pick") renderPick(); edSync(); }
+  function renderAll() { renderProjects(); renderHeader(); renderSteps(); renderVideo(); if (S.tab === "pick") renderPick(); edSync(); }
 
   // ---------- actions ----------
   function selectProject(pid) {
     S.pid = pid; store.set("pid", pid);
     const l = latest(pid); S.vid = l ? l.id : null;
     if (l) store.set("seen:" + pid, l.n || 0);
-    S.ring = null; renderAll();
+    S.ring = null; renderAll(); autoTab();
   }
   function seekTo(t) { const v = $("vid"); v.pause(); v.currentTime = Math.max(0, t || 0); }
 
@@ -563,6 +601,7 @@ body.editing .tab { padding: 6px 12px; }
     const main = S.tab === "edit", ed = hasEd(), final = main && (!ed || ED.view === "final");
     $("v-video").hidden = !final; $("v-edit").hidden = !main || final; $("v-pick").hidden = S.tab !== "pick";
     $("finalBar").hidden = !ed;
+    $("sendBtn").hidden = !final;
     document.body.classList.toggle("editing", main && !final);
     if (!edVisible()) edPause();
     if (!final) $("vid").pause();
@@ -1159,7 +1198,8 @@ body.editing .tab { padding: 6px 12px; }
   $("sendBtn").onclick = sendAll;
   $("vsel").onchange = (e) => { S.vid = e.target.value; S.ring = null; renderVideo(); };
   const tabs = { edit: "t-edit", pick: "t-pick" };
-  for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) $(id2).setAttribute("aria-selected", String(k2 === k)); if (k === "pick") renderPick(); route(); if (k === "edit") edSync(true); };
+  function setTab(k) { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) $(id2).setAttribute("aria-selected", String(k2 === k)); if (k === "pick") renderPick(); route(); if (k === "edit") edSync(true); }
+  for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => setTab(k);
   $("edFinal").onclick = () => { ED.view = "final"; route(); };
   $("backToEdit").onclick = () => { ED.view = "edit"; route(); edSync(true); };
   const closeDrawer = () => { $("side").classList.remove("open"); $("scrim").classList.remove("open"); };
@@ -1188,8 +1228,8 @@ body.editing .tab { padding: 6px 12px; }
       renderAll();
     }, onErr);
     db.collection("notes").onSnapshot((s) => { S.notes = rows(s); renderProjects(); renderHeader(); renderNotes(); renderRing(); edNotes(); }, onErr);
-    db.collection("edits").onSnapshot((s) => { S.edits = {}; for (const d of rows(s)) S.edits[d.projectId || d.id] = d; edSync(); }, onErr);
-    db.collection("choices").onSnapshot((s) => { S.choices = {}; for (const d of rows(s)) S.choices[d.projectId || d.id] = d; if (S.tab === "pick") renderPick(); }, onErr);
+    db.collection("edits").onSnapshot((s) => { S.edits = {}; for (const d of rows(s)) S.edits[d.projectId || d.id] = d; renderSteps(); edSync(); }, onErr);
+    db.collection("choices").onSnapshot((s) => { S.choices = {}; for (const d of rows(s)) S.choices[d.projectId || d.id] = d; S.choicesLoaded = true; renderSteps(); autoTab(); if (S.tab === "pick") renderPick(); }, onErr);
   }
   renderAll(); boot();
 })();
