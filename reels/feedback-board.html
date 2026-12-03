@@ -196,6 +196,7 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
   const S = { db: null, assets: null, me: "", projects: [], versions: [], notes: [], choices: {}, pid: null, vid: null, ring: null, tab: "video", edit: { subSize: "normal", subPos: "bottom", pace: "same" } };
   const FPS = 30;
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  S.edit = Object.assign({}, S.edit, store.get("edit", {}));
 
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 2600); }
   const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ":" + (t % 60).toFixed(1).padStart(4, "0"); };
@@ -282,7 +283,8 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
     const box = $("pickBody"); box.replaceChildren();
     const c = S.choices[S.pid];
     if (!c || !Array.isArray(c.items) || !c.items.length) { box.append(el("div", "blank", "고를 거리가 아직 없어요. 채팅에서 \"다음 릴스 고르기 판 올려줘\"라고 하면 제목 문구, 글꼴, 자막 방식을 A·B·C로 올려 드려요.")); return; }
-    const picks = Object.assign({}, c.picks || {});
+    S.pickDraft = S.pickDraft || store.get("pickDraft", {});
+    const picks = S.pickDraft[S.pid] || (S.pickDraft[S.pid] = Object.assign({}, c.picks || {}));
     for (const it of c.items) {
       const card = el("div", "item"); card.append(el("h3", "", it.label || it.key));
       const opts = el("div", "opts");
@@ -290,7 +292,7 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
         const b = el("button", "opt"); b.setAttribute("aria-pressed", String(picks[it.key] === o.id));
         const img = safeUrl(o.imageUrl); if (img) { const i = el("img"); i.src = img; i.alt = ""; b.append(i); }
         b.append(el("strong", "", o.id + ". " + (o.label || ""))); if (o.desc) b.append(el("span", "", o.desc));
-        b.onclick = () => { picks[it.key] = o.id; opts.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
+        b.onclick = () => { picks[it.key] = o.id; store.set("pickDraft", S.pickDraft); opts.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
         opts.append(b);
       }
       card.append(opts); box.append(card);
@@ -398,7 +400,7 @@ select { border: 1px solid var(--line); background: var(--panel); border-radius:
   $("sendBtn").onclick = sendAll;
   $("vsel").onchange = (e) => { S.vid = e.target.value; S.ring = null; renderVideo(); };
   $("editBtn").onclick = requestEdit;
-  document.querySelectorAll("#v-edit .seg").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.edit[seg.dataset.key] = b.dataset.v; renderEdit(); }));
+  document.querySelectorAll("#v-edit .seg").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.edit[seg.dataset.key] = b.dataset.v; store.set("edit", S.edit); renderEdit(); }));
   ["sfxVol", "bgmVol"].forEach((id) => $(id).addEventListener("input", (e) => ($(id + "Out").textContent = e.target.value + "%")));
   const tabs = { video: "t-video", pick: "t-pick", edit: "t-edit" };
   for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) { $(id2).setAttribute("aria-selected", String(k2 === k)); $("v-" + k2).hidden = k2 !== k; } if (k === "pick") renderPick(); };
