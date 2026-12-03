@@ -260,11 +260,31 @@ body.editing .tab { padding: 6px 12px; }
   .main { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+.up-btn { border: 0; background: var(--fg); color: var(--bg); border-radius: 10px; padding: 11px 12px; font-weight: 800; text-align: left; }
+.up-btn[aria-current="true"] { outline: 3px solid var(--line); }
+body.uploading .steps, body.uploading #vsel, body.uploading #newTag, body.uploading #sendBtn { display: none !important; }
+.up-form { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+.up-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--mute); }
+.up-form input:not([type=file]), .up-form textarea, .up-form select { font: inherit; color: var(--fg); width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px; }
+.up-form input[type=file] { font: inherit; color: var(--fg); }
+.who { display: flex; flex-wrap: wrap; gap: 6px; }
+.who button { border: 2px solid var(--line); background: var(--bg); border-radius: 999px; padding: 8px 14px; font-weight: 800; color: var(--fg); }
+.who button[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.up-prog { display: grid; gap: 6px; font-size: 13px; color: var(--mute); }
+.up-prog .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.up-prog .bar i { display: block; height: 100%; width: 0; background: var(--fg); transition: width 0.2s; }
+.up-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.up-list li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.up-list .t { font-weight: 800; overflow-wrap: anywhere; }
+.up-list .m { font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
+.up-list .chip { justify-self: start; }
+.panel h3.sec { font-size: 13px; letter-spacing: 0.08em; color: var(--mute); margin: 8px 0 0; }
 </style>
 
 <div class="app">
   <aside class="side" id="side" aria-label="작품 목록">
     <div class="brand">릴스 피드백 보드<small>HYEONSEOK · REELS</small></div>
+    <button class="up-btn" id="upBtn">＋ 새 영상 올리기</button>
     <div class="plist" id="plist"><div class="blank">작품을 불러오는 중…</div></div>
     <div class="how"><b>쓰는 법</b><br>자막·제목·효과음·자르기는 <b>영상·편집</b>에서 직접 고치고, 편집으로 안 되는 건 <b>메모</b>로 화면에 자리를 찍어 한 줄 적어요. 다 했으면 <b>보내기</b>, 채팅에서 <b>"피드백 확인"</b>이라고 말하면 새 판이 올라와요.</div>
   </aside>
@@ -287,6 +307,7 @@ body.editing .tab { padding: 6px 12px; }
 
     <section id="v-video" class="work" hidden>
       <div class="final-bar" id="finalBar" hidden><button class="tb" id="backToEdit">← 편집 화면으로</button><span>완성본(실제 렌더)을 보면서 메모를 남기는 화면이에요.</span></div>
+      <div class="final-bar"><button class="tb" id="dlBtn" hidden>⬇ 이 판 내려받기</button></div>
       <div class="player">
         <div class="stage" id="stage">
           <video id="vid" playsinline preload="metadata"></video>
@@ -313,6 +334,22 @@ body.editing .tab { padding: 6px 12px; }
         <h2 id="railTitle">메모</h2>
         <ul class="notes" id="notes"></ul>
       </div>
+    </section>
+
+    <section id="v-up" class="panel" hidden>
+      <h2>새 영상 올리기</h2>
+      <div class="pick-note">찍은 영상을 여기 올리면 클로드가 가져가서 <b>① 시안 고르기</b> 판부터 만들어요. 휴대폰에서도 바로 올릴 수 있어요.</div>
+      <div class="up-form">
+        <label>누구 영상<div class="who" id="upWho"></div></label>
+        <label for="upTitle">영상 이름<input id="upTitle" maxlength="40" autocomplete="off" placeholder="예: 케이블 플라이 Q&amp;A"></label>
+        <label for="upMemo">원하는 느낌·메모 (안 써도 돼요)<textarea id="upMemo" maxlength="600" rows="3" placeholder="예: 앞부분 인사는 빼고, 자막은 크게"></textarea></label>
+        <label for="upRef">참고할 영상 링크 (안 써도 돼요)<input id="upRef" maxlength="400" autocomplete="off" placeholder="인스타 릴스 주소"></label>
+        <label for="upFiles">영상 파일 (여러 개 골라도 돼요)<input type="file" id="upFiles" accept="video/*" multiple></label>
+        <button class="send" id="upGo">올리기</button>
+        <div class="up-prog" id="upProg" hidden><div class="bar"><i id="upBar"></i></div><span id="upMsg"></span></div>
+      </div>
+      <h3 class="sec">올린 영상</h3>
+      <ul class="up-list" id="upList"></ul>
     </section>
 
     <section id="v-pick" class="panel" hidden>
@@ -419,6 +456,7 @@ body.editing .tab { padding: 6px 12px; }
     $("newTag").hidden = !(S.pid && isNew(S.pid));
     const drafts = projNotes(S.pid).filter((n) => n.status === "draft").length;
     const sb = $("sendBtn"); sb.disabled = !drafts; sb.textContent = drafts ? `클로드에게 보내기 (${drafts})` : "클로드에게 보내기";
+    if (S.tab === "up") $("ptitle").textContent = "새 영상 올리기";
   }
 
   function renderVideo() {
@@ -522,7 +560,7 @@ body.editing .tab { padding: 6px 12px; }
     S.pid = pid; store.set("pid", pid);
     const l = latest(pid); S.vid = l ? l.id : null;
     if (l) store.set("seen:" + pid, l.n || 0);
-    S.ring = null; renderAll(); autoTab();
+    S.ring = null; if (S.tab === "up") S.autoFor = null; renderAll(); autoTab();
   }
   function seekTo(t) { const v = $("vid"); v.pause(); v.currentTime = Math.max(0, t || 0); }
 
@@ -596,7 +634,10 @@ body.editing .tab { padding: 6px 12px; }
   function edVisible() { return S.tab === "edit" && hasEd() && ED.view === "edit"; }
   function route() {
     const main = S.tab === "edit", ed = hasEd(), final = main && (!ed || ED.view === "final");
-    $("v-video").hidden = !final; $("v-edit").hidden = !main || final; $("v-pick").hidden = S.tab !== "pick";
+    $("v-video").hidden = !final; $("v-edit").hidden = !main || final; $("v-pick").hidden = S.tab !== "pick"; $("v-up").hidden = S.tab !== "up";
+    document.body.classList.toggle("uploading", S.tab === "up"); $("upBtn").setAttribute("aria-current", String(S.tab === "up"));
+    if (S.tab === "up") $("ptitle").textContent = "새 영상 올리기"; else if ($("ptitle").textContent === "새 영상 올리기") renderHeader();
+    $("dlBtn").hidden = !(final && S.dl && S.vid);
     $("finalBar").hidden = !ed;
     $("sendBtn").hidden = !final;
     document.body.classList.toggle("editing", main && !final);
@@ -1192,7 +1233,76 @@ body.editing .tab { padding: 6px 12px; }
   $("sendBtn").onclick = sendAll;
   $("vsel").onchange = (e) => { S.vid = e.target.value; S.ring = null; renderVideo(); };
   const tabs = { edit: "t-edit", pick: "t-pick" };
-  function setTab(k) { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) $(id2).setAttribute("aria-selected", String(k2 === k)); if (k === "pick") renderPick(); route(); if (k === "edit") edSync(true); }
+  function setTab(k) { S.tab = k; for (const [k2, id2] of Object.entries(tabs)) $(id2).setAttribute("aria-selected", String(k2 === k)); if (k === "pick") renderPick(); if (k === "up") renderUploads(); route(); if (k === "edit") edSync(true); }
+
+  // ---------- 새 영상 올리기 ----------
+  const PEOPLE = ["현석", "대현", "동현", "센터수업"];
+  const PART = 19 * 1024 * 1024;
+  S.uploads = []; S.who = store.get("who", "현석");
+  function renderWho() {
+    const box = $("upWho"); box.replaceChildren();
+    for (const p of PEOPLE) { const b = el("button", "", p); b.type = "button"; b.setAttribute("aria-pressed", String(S.who === p)); b.onclick = () => { S.who = p; store.set("who", p); renderWho(); }; box.append(b); }
+  }
+  const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + "MB";
+  function renderUploads() {
+    renderWho();
+    const ul = $("upList"); ul.replaceChildren();
+    const rows = S.uploads.slice().sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    if (!rows.length) { ul.append(el("li", "blank", "아직 올린 영상이 없어요.")); return; }
+    const lab = { new: "올림 · 클로드가 가져갈 차례", taken: "클로드가 가져감", started: "고르기 판 올라옴", done: "완성" };
+    for (const u of rows) {
+      const li = el("li"); li.append(el("div", "t", (u.person ? "[" + u.person + "] " : "") + (u.title || "제목 없음")));
+      const files = (u.files || []).map((f) => f.name + " (" + mb(f.size || 0) + ")").join(", ");
+      if (files) li.append(el("div", "m", files));
+      if (u.memo) li.append(el("div", "m", "메모: " + u.memo));
+      li.append(el("span", "chip " + (u.status === "new" ? "sent" : "done"), lab[u.status] || u.status || ""));
+      if (u.reply) li.append(el("div", "m", "클로드: " + u.reply));
+      ul.append(li);
+    }
+  }
+  async function doUpload() {
+    const files = [...$("upFiles").files];
+    const title = $("upTitle").value.trim();
+    if (!files.length) { toast("영상 파일을 골라 주세요."); return; }
+    if (!title) { toast("영상 이름을 적어 주세요."); $("upTitle").focus(); return; }
+    if (!S.assets) { toast("이 화면에서는 올릴 수 없어요. 보드를 만든 계정으로 열어 주세요."); return; }
+    const total = files.reduce((a, f) => a + f.size, 0); let done = 0;
+    const go = $("upGo"); go.disabled = true; $("upProg").hidden = false;
+    const show = (msg) => { $("upBar").style.width = Math.round((done / total) * 100) + "%"; $("upMsg").textContent = msg; };
+    const out = [];
+    try {
+      for (const [fi, f] of files.entries()) {
+        const parts = []; const n = Math.max(1, Math.ceil(f.size / PART));
+        for (let i = 0; i < n; i++) {
+          show(`${fi + 1}/${files.length}번째 영상 올리는 중… ${mb(done)} / ${mb(total)}`);
+          const blob = f.slice(i * PART, Math.min(f.size, (i + 1) * PART));
+          let r; try { r = await S.assets.upload(blob, { type: "video/mp4" }); }
+          catch (e) { if (e && e.code === "store_unavailable") { await new Promise((ok) => setTimeout(ok, 2000)); r = await S.assets.upload(blob, { type: "video/mp4" }); } else throw e; }
+          parts.push(r.id); done += blob.size;
+        }
+        out.push({ name: f.name, size: f.size, type: f.type || "", parts });
+      }
+      show("저장하는 중…");
+      await S.db.collection("uploads").add({ person: S.who, title, memo: $("upMemo").value.trim(), ref: $("upRef").value.trim(), files: out, status: "new", createdAt: new Date().toISOString(), by: S.me || null });
+      done = total; show("다 올렸어요. 클로드가 가져가서 고르기 판을 만들어요.");
+      toast("올렸어요!"); $("upFiles").value = ""; $("upTitle").value = ""; $("upMemo").value = ""; $("upRef").value = "";
+    } catch (e) {
+      const c = e && e.code;
+      show(c === "quota_or_state" ? "보드 저장 공간이 꽉 찼어요. 채팅에 알려 주세요." : c === "rate_limited" ? "너무 빨리 올렸어요. 잠시 뒤 다시 눌러 주세요." : "올리다 멈췄어요. 다시 눌러 주세요. (" + (c || "오류") + ")");
+    } finally { go.disabled = false; }
+  }
+  $("upBtn").onclick = () => { closeDrawer(); setTab("up"); };
+  $("upGo").onclick = doUpload;
+  $("dlBtn").onclick = async () => {
+    const v = S.versions.find((x) => x.id === S.vid); const u = v && safeUrl(v.url); if (!u || !S.dl) return;
+    const b = $("dlBtn"); b.disabled = true; b.textContent = "준비 중…";
+    try {
+      const blob = await (await fetch(u)).blob();
+      const p = S.projects.find((x) => x.id === S.pid);
+      await S.dl.save({ filename: ((p && p.title) || S.pid || "reel").replace(/[\\/:*?"<>|]/g, " ").trim() + "-" + (v.label || "v" + v.n) + ".mp4", data: blob });
+    } catch (e) { if (!(e && e.code === "canceled")) toast(e && e.code === "host_unavailable" ? "이 앱에서는 저장이 안 돼요. 브라우저나 컴퓨터에서 열어 주세요." : "내려받지 못했어요. 다시 눌러 주세요."); }
+    finally { b.disabled = false; b.textContent = "⬇ 이 판 내려받기"; }
+  };
   for (const [k, id] of Object.entries(tabs)) $(id).onclick = () => setTab(k);
   $("edFinal").onclick = () => { ED.view = "final"; route(); };
   $("backToEdit").onclick = () => { ED.view = "edit"; route(); edSync(true); };
@@ -1206,6 +1316,7 @@ body.editing .tab { padding: 6px 12px; }
     if (!db) { $("plist").replaceChildren(el("div", "blank", "로그인한 상태에서 열어야 메모를 남길 수 있어요.")); return; }
     S.db = db;
     claude.use("assets").then((a) => (S.assets = a));
+    claude.use("downloads").then((d) => { S.dl = d; route(); });
     claude.use("user").then(async (u) => { if (u) { try { S.me = await u.id(); } catch {} } });
     const timer = setTimeout(() => { if (!S.projects.length) $("plist").replaceChildren(el("div", "blank", "작품을 불러오지 못했어요. 페이지를 새로 열어 주세요.")); }, 10000);
     const onErr = () => toast("연결이 끊겼어요. 페이지를 새로 열어 주세요.");
@@ -1221,6 +1332,7 @@ body.editing .tab { padding: 6px 12px; }
       if (after && (!S.vid || (before && after.id !== before.id))) { S.vid = after.id; if (before) toast((after.label || "v" + after.n) + " 새 판이 올라왔어요."); store.set("seen:" + S.pid, after.n || 0); }
       renderAll();
     }, onErr);
+    db.collection("uploads").onSnapshot((s) => { S.uploads = rows(s); if (S.tab === "up") renderUploads(); }, onErr);
     db.collection("notes").onSnapshot((s) => { S.notes = rows(s); renderProjects(); renderHeader(); renderNotes(); renderRing(); edNotes(); }, onErr);
     db.collection("edits").onSnapshot((s) => { S.edits = {}; for (const d of rows(s)) S.edits[d.projectId || d.id] = d; renderSteps(); edSync(); }, onErr);
     db.collection("choices").onSnapshot((s) => { S.choices = {}; for (const d of rows(s)) S.choices[d.projectId || d.id] = d; S.choicesLoaded = true; renderSteps(); autoTab(); if (S.tab === "pick") renderPick(); }, onErr);
